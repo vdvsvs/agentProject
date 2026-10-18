@@ -1,7 +1,10 @@
 from pathlib import Path
+from tempfile import TemporaryDirectory
+from unittest.mock import patch
+
+import pytest
 
 from knowledge_agent import (
-    NOTES_ROOT,
     chunk_documents,
     build_answer_context,
     build_grounded_response,
@@ -15,7 +18,10 @@ from knowledge_agent import (
 
 
 def main() -> None:
-    documents = read_markdown_directory(Path(NOTES_ROOT))
+    with TemporaryDirectory() as directory:
+        root = Path(directory)
+        (root / "project.md").write_text("Agent 项目评测", encoding="utf-8")
+        documents = read_markdown_directory(root)
     assert documents, "Expected Markdown documents"
 
     chunks = chunk_documents(documents)
@@ -38,17 +44,31 @@ def main() -> None:
     redacted = redact_sensitive_data("phone 13800138000 id 110101199001011234")
     assert "13800138000" not in redacted
     assert "110101199001011234" not in redacted
-    try:
-        get_model_api_key("missing-test-credential")
-    except RuntimeError as error:
-        assert "missing-test-credential" in str(error)
-    else:
-        raise AssertionError("Missing API key should raise RuntimeError")
+    with patch("keyring.get_password", return_value=None):
+        try:
+            get_model_api_key("missing-test-credential")
+        except RuntimeError as error:
+            assert "missing-test-credential" in str(error)
+        else:
+            raise AssertionError("Missing API key should raise RuntimeError")
 
     no_matches = search_documents(chunks, ["不存在的测试词"])
     assert no_matches == [], "Expected no matches for unknown keyword"
 
     print("All fixed tests passed")
+
+
+def test_knowledge_agent_checks():
+    main()
+
+
+def test_invalid_markdown_stops_loading_without_exposing_path(tmp_path):
+    (tmp_path / "private-note.md").write_bytes(b"\xff")
+
+    with pytest.raises(ValueError, match="UTF-8") as error:
+        read_markdown_directory(tmp_path)
+
+    assert "private-note.md" not in str(error.value)
 
 
 if __name__ == "__main__":

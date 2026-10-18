@@ -5,3 +5,10 @@ __pycache__/
 .playwright-cli/
 .localappdata/
 .pw-local/
+.knowledge_cache/
+output/playwright/
+output/evaluation/
+output/verification/
+secrets/
+workspace-users.json
+*.jsonl

@@ -1,0 +1,14 @@
+{
+  "users": {
+    "alice": {
+      "password_hash": "REPLACE_WITH_OUTPUT_OF_python_web_access.py",
+      "docs": "team-a",
+      "allow_remote": false
+    },
+    "bob": {
+      "password_hash": "REPLACE_WITH_ANOTHER_PASSWORD_HASH",
+      "docs": "team-b",
+      "allow_remote": true
+    }
+  }
+}

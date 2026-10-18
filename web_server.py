@@ -3,41 +3,43 @@
 import argparse
 import json
 import os
-from collections import Counter
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
+from time import perf_counter
 from urllib.parse import parse_qs, urlsplit
 
 from keyring.errors import KeyringError
 
+from agent_tools import EvidenceTools
 from demo_agent import KnowledgeTools, SAMPLE_DIR, run_agent
 from knowledge_agent import (
     build_grounded_response,
     get_model_api_key,
     load_model_config,
-    read_markdown_directory,
+    RemoteDataError,
 )
+from web_access import WebAccess, Workspace, allowed_host
 
 WEB_DIR = Path(__file__).with_name("web")
 
 
 def model_credentials():
     config = load_model_config()
-    key = os.environ.get("KNOWLEDGE_AGENT_API_KEY") or get_model_api_key(
-        config["credential_name"]
-    )
+    key = get_model_api_key(config["credential_name"])
     return config, key
 
 
-def create_handler(root: Path, client_factory=None):
-    tools = KnowledgeTools(root)
-    documents = {
-        str(document["path"]): str(document["content"])
-        for document in read_markdown_directory(root)
-    }
-    counts = Counter(str(chunk["path"]) for chunk in tools.chunks)
+def _create_handler(root, tools, client_factory, workflow, access=None):
+    workspace = Workspace(root, tools) if access is None else None
+    public_origin = os.environ.get("KNOWLEDGE_PUBLIC_ORIGIN", "")
+    if public_origin:
+        parsed = urlsplit(public_origin)
+        if parsed.scheme != "https" or not parsed.netloc or parsed.path or parsed.query or parsed.fragment:
+            raise ValueError("KNOWLEDGE_PUBLIC_ORIGIN must be an HTTPS origin without a path")
 
     class Handler(SimpleHTTPRequestHandler):
+        timeout = 10
+
         def __init__(self, *args, **kwargs):
             super().__init__(*args, directory=str(WEB_DIR), **kwargs)
 
@@ -45,12 +47,51 @@ def create_handler(root: Path, client_factory=None):
             # URLs and questions may contain private document names or user input.
             pass
 
+        def handle_one_request(self):
+            self.started = perf_counter()
+            self.user, self.action = None, "request"
+            super().handle_one_request()
+
+        def end_headers(self):
+            self.send_header("Cache-Control", "no-store")
+            self.send_header("X-Content-Type-Options", "nosniff")
+            self.send_header("X-Frame-Options", "DENY")
+            self.send_header("Referrer-Policy", "no-referrer")
+            super().end_headers()
+
+        def send_response(self, code, message=None):
+            if access is not None:
+                access.audit(getattr(self, "user", None), getattr(self, "action", "request"),
+                             code, perf_counter() - self.started)
+            super().send_response(code, message)
+
+        def authorize(self):
+            self.started = perf_counter()
+            self.user = None
+            path = urlsplit(self.path).path
+            self.action = {"/api/status": "status", "/api/documents": "list",
+                           "/api/document": "read", "/api/ask": "ask"}.get(path, "page")
+            if not allowed_host(self.headers.get("Host", ""), public_origin):
+                self.fail(421, "Use localhost or the configured public origin")
+                return False
+            if access is None:
+                self.workspace = workspace
+                return True
+            identity = access.authenticate(self.headers.get("Authorization"))
+            if identity:
+                self.user, self.workspace = identity
+                return True
+            self.send_response(401)
+            self.send_header("WWW-Authenticate", 'Basic realm="Knowledge Workspace", charset="UTF-8"')
+            self.send_header("Content-Length", "0")
+            self.end_headers()
+            return False
+
         def send_json(self, value, status=200):
             payload = json.dumps(value, ensure_ascii=False).encode("utf-8")
             self.send_response(status)
             self.send_header("Content-Type", "application/json; charset=utf-8")
             self.send_header("Content-Length", str(len(payload)))
-            self.send_header("Cache-Control", "no-store")
             self.end_headers()
             self.wfile.write(payload)
 
@@ -58,15 +99,19 @@ def create_handler(root: Path, client_factory=None):
             self.send_json({"error": message}, status)
 
         def do_GET(self):
+            if not self.authorize():
+                return
+            scope = self.workspace
+            documents, tools, counts = scope.documents, scope.tools, scope.counts
             url = urlsplit(self.path)
             if url.path == "/api/status":
                 try:
                     model_credentials()
-                    ready = True
+                    ready = scope.allow_remote
                 except (RuntimeError, ValueError, OSError, ImportError, KeyringError):
                     ready = False
                 self.send_json({
-                    "name": root.name,
+                    "name": scope.root.name,
                     "documents": len(documents),
                     "chunks": len(tools.chunks),
                     "model_ready": ready,
@@ -87,22 +132,49 @@ def create_handler(root: Path, client_factory=None):
             else:
                 super().do_GET()
 
+        def do_HEAD(self):
+            if not self.authorize():
+                return
+            if urlsplit(self.path).path.startswith("/api/"):
+                self.send_response(405)
+                self.send_header("Content-Length", "0")
+                self.end_headers()
+            else:
+                super().do_HEAD()
+
         def do_POST(self):
+            try:
+                size = int(self.headers.get("Content-Length", ""))
+                if not 0 < size <= 65536:
+                    raise ValueError
+            except ValueError:
+                self.fail(400, "Invalid request length")
+                return
+            try:
+                # Consume bounded input before rejecting; unread bytes can reset the socket.
+                body = self.rfile.read(size)
+            except TimeoutError:
+                self.fail(408, "Request body timed out")
+                return
+            if len(body) != size:
+                self.fail(400, "Incomplete request body")
+                return
+            if not self.authorize():
+                return
+            tools = self.workspace.tools
             if urlsplit(self.path).path != "/api/ask":
                 self.fail(404, "Endpoint not found")
                 return
             origin = self.headers.get("Origin")
-            if origin and origin != f"http://{self.headers.get('Host')}":
+            expected_origin = public_origin or f"http://{self.headers.get('Host')}"
+            if origin and origin != expected_origin:
                 self.fail(403, "Cross-origin requests are not allowed")
                 return
             if self.headers.get("Content-Type", "").split(";", 1)[0].strip() != "application/json":
                 self.fail(415, "Expected application/json")
                 return
             try:
-                size = int(self.headers.get("Content-Length", ""))
-                if not 0 < size <= 65536:
-                    raise ValueError
-                request = json.loads(self.rfile.read(size))
+                request = json.loads(body)
             except (ValueError, UnicodeDecodeError):
                 self.fail(400, "Invalid JSON request")
                 return
@@ -133,11 +205,15 @@ def create_handler(root: Path, client_factory=None):
             if not request["allow_remote"]:
                 self.fail(403, "Remote model use requires explicit permission")
                 return
+            if not self.workspace.allow_remote:
+                self.fail(403, "Remote model use is disabled for this user")
+                return
             try:
                 config, key = model_credentials()
             except (RuntimeError, ValueError, OSError, ImportError, KeyringError):
                 self.fail(503, "Model credential or configuration unavailable")
                 return
+            client = None
             try:
                 if client_factory is None:
                     from openai import OpenAI
@@ -150,46 +226,62 @@ def create_handler(root: Path, client_factory=None):
                     )
                 else:
                     client = client_factory(config, key)
-                read_sources = {}
-                searchable = set()
+                evidence = EvidenceTools(tools)
+                if workflow == "langgraph":
+                    from graph_agent import run_graph_agent
 
-                class TrackingTools:
-                    def search(self, query):
-                        results = tools.search(query)
-                        searchable.update(
-                            (item["path"], item["chunk_id"]) for item in results
-                        )
-                        return results
-
-                    def read(self, path, chunk_id):
-                        if (path, chunk_id) not in searchable:
-                            return {"error": "Search for this excerpt before reading it"}
-                        source = tools.read(path, chunk_id)
-                        if "error" not in source:
-                            read_sources[(path, chunk_id)] = source
-                        return source
-
-                answer = run_agent(question, TrackingTools(), client, config["model"])
+                    answer = run_graph_agent(question, evidence, client, config["model"])
+                else:
+                    answer = run_agent(question, evidence, client, config["model"])
+            except RemoteDataError:
+                self.fail(422, "Sensitive data blocked from remote transmission; use local search")
+                return
             except Exception:
                 # Provider errors can contain credentials or private document text.
                 self.fail(502, "Model request failed")
                 return
+            finally:
+                if client_factory is None and client is not None:
+                    client.close()
             self.send_json({
                 "answer": f"模型生成，请核对下方来源：\n{answer}",
-                "sources": list(read_sources.values()),
+                "sources": list(evidence.read_sources.values()),
                 "mode": "answer",
             })
 
     return Handler
 
 
+def create_handler(root: Path, client_factory=None):
+    return _create_handler(root, KnowledgeTools(root), client_factory, "langgraph")
+
+
 def main():
+    from vector_search import add_retrieval_arguments, load_tools
+
     parser = argparse.ArgumentParser(description="Local knowledge base web interface")
     parser.add_argument("--docs", type=Path, default=SAMPLE_DIR)
     parser.add_argument("--host", default="127.0.0.1")
     parser.add_argument("--port", type=int, default=8000)
+    parser.add_argument("--workflow", choices=("loop", "langgraph"), default="langgraph")
+    add_retrieval_arguments(parser)
     args = parser.parse_args()
-    handler = create_handler(args.docs.resolve())
+    args.docs = args.docs.resolve()
+    users_file = os.environ.get("KNOWLEDGE_USERS_FILE")
+    access = None
+    if users_file:
+        from copy import copy
+
+        def scoped_tools(directory):
+            scoped = copy(args)
+            scoped.docs = directory
+            return load_tools(scoped)
+
+        audit_file = os.environ.get("KNOWLEDGE_AUDIT_FILE")
+        if not audit_file:
+            parser.error("KNOWLEDGE_USERS_FILE requires KNOWLEDGE_AUDIT_FILE")
+        access = WebAccess(args.docs, users_file, scoped_tools, audit_file)
+    handler = _create_handler(args.docs, None if access else load_tools(args), None, args.workflow, access)
     with ThreadingHTTPServer((args.host, args.port), handler) as server:
         print(f"Listening on http://{args.host}:{server.server_port}")
         server.serve_forever()

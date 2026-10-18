@@ -1,0 +1,45 @@
+services:
+  web:
+    build:
+      context: .
+      args:
+        PYTHON_IMAGE: ${KNOWLEDGE_PYTHON_IMAGE:-python:3.11-slim@sha256:e88e9763f943ec1834f992a4b51e0f24500486803e8bc534e5767af9ea65f6ce}
+        PIP_INDEX_URL: ${KNOWLEDGE_PIP_INDEX_URL:-https://pypi.org/simple}
+    image: knowledge-workspace:local
+    init: true
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${KNOWLEDGE_PORT:-8000}:8000"
+    environment:
+      KNOWLEDGE_AGENT_API_KEY: ${KNOWLEDGE_AGENT_API_KEY:-}
+    read_only: true
+    tmpfs:
+      - /tmp
+    volumes:
+      - knowledge-data:/data
+    command:
+      - python
+      - web_server.py
+      - --host
+      - 0.0.0.0
+      - --port
+      - "8000"
+      - --search-mode
+      - ${KNOWLEDGE_SEARCH_MODE:-keyword}
+      - --embedding-cache
+      - /data/models
+      - --index-dir
+      - /data/index
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - "import socket; socket.create_connection(('127.0.0.1', 8000), timeout=3).close()"
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+volumes:
+  knowledge-data:

@@ -1,5 +1,6 @@
 from pathlib import Path
 import json
+import os
 import re
 import sys
 
@@ -8,6 +9,10 @@ VAULT = Path("E:/Obsidian Vault")
 NOTES_ROOT = VAULT / "学习计划"
 CHUNK_SIZE = 1000
 MODEL_CONFIG_PATH = Path(__file__).with_name("model_config.json")
+
+
+class RemoteDataError(ValueError):
+    """Outgoing model data violates the local privacy policy."""
 
 
 def load_model_config(path: Path = MODEL_CONFIG_PATH) -> dict[str, str]:
@@ -37,8 +42,10 @@ def read_markdown_directory(root: Path) -> list[dict[str, str | int]]:
                     "length": len(content),
                 }
             )
-        except (OSError, UnicodeError) as error:
-            print(f"Read failed: {path} - {error}", file=sys.stderr)
+        except UnicodeError:
+            raise ValueError("A Markdown document is not valid UTF-8") from None
+        except OSError:
+            raise OSError("Failed to read a Markdown document") from None
 
     return documents
 
@@ -156,6 +163,8 @@ def build_grounded_response(
 def build_model_payload(
     question: str, results: list[dict[str, str | int]]
 ) -> dict[str, str]:
+    for result in results:
+        validate_model_path(str(result["path"]))
     evidence = "\n".join(
         f"[{result['path']} | chunk {result['chunk_id']} | "
         f"chars {result['start']}-{result['end']}]\n"
@@ -163,7 +172,7 @@ def build_model_payload(
         for result in results
     )
     return {
-        "question": question,
+        "question": redact_sensitive_data(question),
         "instructions": (
             "Answer only from the supplied evidence. "
             "If evidence is insufficient, say so."
@@ -173,11 +182,42 @@ def build_model_payload(
 
 
 def redact_sensitive_data(text: str) -> str:
+    if re.search(r"-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----", text):
+        raise RemoteDataError("Private key material cannot be sent to the model")
+    text = re.sub(r"(?i)[A-Z0-9.!#$%&'*+/=?^_`{|}~-]+@[A-Z0-9.-]+\.[A-Z]{2,}",
+                  "[EMAIL REDACTED]", text)
+    text = re.sub(
+        r'''(?ix)(\b(?:api[_-]?key|access[_-]?token|refresh[_-]?token|token|secret|password)\b
+        ["']?\s*[:=]\s*)(?:"[^"\r\n]*"|'[^'\r\n]*'|[^\s,;&}\]]+)''',
+        r'\1"[SECRET REDACTED]"', text,
+    )
+    text = re.sub(r"(?i)\bBearer\s+[A-Z0-9._~+/-]+=*", "Bearer [SECRET REDACTED]", text)
+    text = re.sub(r"(?i)(https?://)[^\s/@]+:[^\s/@]+@", r"\1[SECRET REDACTED]@", text)
+    text = re.sub(r"\b(?:sk-[A-Za-z0-9_-]{16,}|gh[pousr]_[A-Za-z0-9]{20,})\b",
+                  "[SECRET REDACTED]", text)
     text = re.sub(r"(?<!\d)(1[3-9]\d{9})(?!\d)", "[PHONE REDACTED]", text)
     return re.sub(r"(?<!\d)(\d{17}[\dXx])(?!\d)", "[ID REDACTED]", text)
 
 
+def validate_model_path(path: str) -> None:
+    if redact_sensitive_data(path) != path:
+        raise RemoteDataError("Sensitive filename cannot be sent to the model")
+
+
 def get_model_api_key(credential_name: str) -> str:
+    value = os.environ.get("KNOWLEDGE_AGENT_API_KEY", "").strip()
+    filename = os.environ.get("KNOWLEDGE_AGENT_API_KEY_FILE", "").strip()
+    if value and filename:
+        raise ValueError("Configure exactly one model API key source")
+    if filename:
+        try:
+            value = Path(filename).read_text(encoding="utf-8").strip()
+        except (OSError, UnicodeError):
+            raise RuntimeError("Model API key file is unreadable") from None
+        if not value:
+            raise RuntimeError("Model API key file is empty")
+    if value:
+        return value
     import keyring
 
     api_key = (keyring.get_password("knowledge-agent", credential_name) or "").strip()
@@ -203,6 +243,7 @@ def generate_answer(question: str, results: list[dict[str, str | int]]) -> str:
             f"Question: {payload['question']}\n\n"
             f"Evidence:\n{payload['evidence']}"
         ),
+        store=False,
     )
     return response.output_text
 

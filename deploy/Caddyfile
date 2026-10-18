@@ -1,0 +1,7 @@
+{$KNOWLEDGE_DOMAIN} {
+    # Run Caddy on the same host; the application port stays bound to loopback.
+    request_body {
+        max_size 64KB
+    }
+    reverse_proxy 127.0.0.1:8000
+}

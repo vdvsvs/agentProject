@@ -9,34 +9,133 @@
 需要 Python 3.11+。在本目录运行：
 
 ```powershell
-python -m pip install -r requirements.txt
+python -m pip install --require-hashes --only-binary=:all: -r requirements.lock
 python web_server.py
 ```
 
-浏览器打开 `http://127.0.0.1:8000`。服务只监听本机；关闭终端服务即停止。检索、原文预览和无答案提示无需模型密钥。服务启动时加载指定目录下的 Markdown；文档更新后重启服务即可刷新。可用 `python web_server.py --docs "路径" --port 8001` 选择另一组文档和端口。向其他人演示时优先使用虚构样例；本服务没有用户身份认证，不应直接暴露到公网。
+浏览器打开 `http://127.0.0.1:8000`。服务默认只监听本机；关闭终端服务即停止。检索、原文预览和无答案提示无需模型密钥。服务启动时以 UTF-8 加载指定目录下的 Markdown；若文件不可读或编码错误，服务会明确失败，避免在缺少文档的情况下继续提供不完整检索。文档更新后重启服务即可刷新。可用 `python web_server.py --docs "路径" --port 8001` 选择另一组文档和端口。默认单机模式无需登录；小范围多人使用可启用密码认证、用户目录隔离和审计，配置见 [部署与维护](DEPLOYMENT.md)。
+
+网页左侧可按文件名筛选文档；样例知识库提供快捷问题，点击后可编辑并提交。输入问题后可按 `Ctrl/Cmd + Enter` 提交，点击来源卡片查看原文与引用高亮；“新的提问”清空当前结果。手机上通过左上角按钮展开文档库，参考来源显示在结果下方。
+
+模型回答被引用核对拦截、达到工具轮次上限或模型请求失败时，可点击“改用本地检索”。它使用上次实际提交的问题，在本机重新检索并清除远端许可；即使输入框已编辑，也不会把新文字误当成恢复问题。引用拦截时保留本次实际读取的来源，仍可打开原文。登录、权限、敏感内容和模型服务错误会给出对应的中文处理提示。
+
+若页面显示“本地服务未连接”或无法读取文档，在项目目录重新运行 `python web_server.py`，保持服务终端运行，再刷新页面或重新打开文档。网页更新后首次可按 `Ctrl + F5` 强制刷新，清除旧版浏览器缓存。
+
+## 向量与混合检索
+
+保留关键词基线，新增本机 CPU 运行的 `BAAI/bge-small-zh-v1.5` 嵌入模型和持久化 Chroma 索引。第一次先显式下载模型；此步骤只下载模型文件，不读取或上传知识库文档。
+
+```powershell
+python vector_search.py --download-model
+# Hugging Face 无法访问时，可显式使用 ModelScope 的固定版本，校验 SHA-256
+python vector_search.py --download-model --model-source modelscope
+python web_server.py --search-mode hybrid
+```
+
+下载成功后，向量计算与查询全部在本机完成，运行时不自动下载模型。可选 `--search-mode keyword|vector|hybrid`；默认仍是 `keyword`。`hybrid` 用倒数排名融合合并关键词和向量候选，先按相似度过滤向量结果；没有候选时明确返回依据不足。
+
+模型与索引默认保存在已排除提交的 `.knowledge_cache/`。可用 `--embedding-cache`、`--index-dir` 指定其他位置；两者都必须位于只读文档目录之外。支持缓存复用和启动时增量更新，旧片段会从索引移除；不同文档目录使用独立集合。文档变更后重启服务，避免运行时混用新旧来源。模型文件也可放在 `--embedding-cache` 指定的目录，目录须包含完整 ONNX 模型与分词文件。
+
+默认 `--min-similarity 0.48` 是在本仓库虚构样例上校准的阈值，不是通用标准。降低阈值可能增加误匹配，换资料后应重新评测。长片段按最多 480 个 UTF-8 字节、重叠 20 字符分窗建立向量，避免原先只嵌入开头而漏掉尾部；检索去重后仍返回原片段编号和字符范围。索引属于文档的派生数据，使用私人资料时也应按私人资料管理缓存。更新和恢复操作见 [部署与维护](DEPLOYMENT.md)。
 
 ## 模型回答
 
-Windows 本机运行 `python configure_credential.py`，将 API Key 存入当前用户的 Credential Manager；`model_config.json` 只保存模型、服务地址和凭据名称。配置完成后刷新网页，选择“模型回答”并勾选远端发送许可。没有密钥时仍可使用本地检索。模型服务调用有 30 秒超时；实际用量与费用以服务商为准。
+Windows 本机运行 `python configure_credential.py`，将 API Key 存入当前用户的 Credential Manager；也支持 `KNOWLEDGE_AGENT_API_KEY` 或 `KNOWLEDGE_AGENT_API_KEY_FILE`，两者不能同时非空配置。`model_config.json` 只保存模型、服务地址和凭据名称。配置完成后刷新网页，选择“模型回答”并勾选远端发送许可。没有密钥时仍可使用本地检索。每次模型调用有 30 秒超时，完整问答可能有多轮调用；实际用量与费用以服务商为准。状态中的 `model_ready` 仅表示凭据可读取且当前用户允许外发，不代表已实时验证远端连接。
 
 ```text
-问题 -> 模型调用 search -> 本地检索片段
-     -> 模型调用 read   -> 本地核实来源
-     -> 模型回答 / 依据不足 / 达到轮次上限
+问题 -> LangGraph model 节点 -> 条件分支
+     -> tools 节点执行 search / read -> 结果回写 -> model 节点
+     -> finish（回答或依据不足）/ limit（达到轮次上限）
 ```
 
-授权只作用于当前请求。仅有搜索命中的元数据和读取到的片段会交给模型；模型引用仍可能不充分，应点击来源核对原文。网页展示的来源仅包含本次模型实际读取成功的片段。文档文本视为不可信数据，提示词不构成绝对的安全隔离；使用私人资料前先确认服务商的数据政策。
+授权只作用于当前请求。问题、搜索命中的文件名、预览及实际读取的片段可能发送给模型。手写循环、LangGraph 和本仓库的 MCP 客户端统一遮盖中国大陆手机号、18 位身份证号、邮箱、命名密钥字段、Bearer、常见令牌前缀及 URL 用户密码格式；PEM 私钥直接阻断发送。敏感文件名也会阻断，避免改名后无法定位来源。本地原文、字符位置和来源显示保持原样。这些规则不能识别所有人名、商业秘密、未标记密码或变形格式；私人资料外发前仍须检查。管理员可按用户禁用远端模型。
+
+模型按 `[path | chunk N]` 引用实际读取的片段，`start/end` 是字符位置。若回答缺少可识别引用、引用未读取片段，或在有效引用旁混入可识别的错误格式引用，应用会显示引用未通过核对并保留实际来源。模型自写的“已读取来源”附录会先移除，不能代替正文引用。此检查核对格式与片段身份，不能证明每项结论受引用支持，也不能识别所有非标准引用；仍应点击原文核对。文档文本视为不可信数据，提示词不构成绝对的安全隔离；使用私人资料前先确认服务商的数据政策。
+
+网页模型回答默认使用 LangGraph，保留 `--workflow loop` 手写循环作为对照。图状态记录对话、工具轮次、搜索结果范围和实际读取来源；只允许读取当前请求搜索命中的片段，最多执行五轮工具调用。状态仅驻留本次请求，不启用检查点持久化或外部 LangSmith 追踪。
+
+## MCP 只读工具
+
+`mcp_server.py` 使用 MCP 2.x SDK，通过本地 stdio 暴露 `search`、`read` 和 `list_documents`，复用同一套检索与目录限制。`read` 需要先在当前进程会话中搜索出对应片段，越界路径与未知片段会被拒绝。服务不调用远端模型、不写入源文档；仅支持本地 stdio，不开放网络端口。
+
+在支持 MCP 的客户端中配置服务器启动命令即可接入；将下列路径替换为实际项目和已授权文档目录。使用向量模式前先完成模型下载。
+
+```json
+{
+  "mcpServers": {
+    "knowledge-base": {
+      "command": "python",
+      "args": [
+        "E:/agentProject/mcp_server.py",
+        "--docs", "E:/agentProject/sample_docs",
+        "--search-mode", "hybrid"
+      ]
+    }
+  }
+}
+```
+
+也可直接让命令行 Agent 通过真实 MCP 协议调用知识库工具：
+
+```powershell
+python demo_agent.py --question "忘记密码怎么重置" --agent --allow-remote --workflow langgraph --mcp --search-mode hybrid
+```
+
+此命令由 LangGraph 编排模型与工具循环，MCP 客户端负责协议握手、工具发现与调用，独立子进程执行本地检索。只有明确使用 `--allow-remote` 才会向模型发送问题及工具结果。其他 MCP 客户端也能读取获准片段，使用私人资料前应核对客户端自己的模型发送策略。当前接入三个知识库工具，网页查询与外部数据库查询尚未实现。
+
+MCP 服务本身向本地客户端返回原文；上述脱敏和回答引用检查位于本仓库的模型客户端，不能视为其他 MCP 客户端已具备同样保护。
 
 ## Docker
 
-在有 Docker 的机器上：
+启动 Docker Desktop，确认使用 Linux 容器，在项目目录运行：
 
 ```powershell
-docker build -t knowledge-workspace .
-docker run --rm -p 127.0.0.1:8000:8000 knowledge-workspace
+docker compose up -d --build --wait
+docker compose ps
 ```
 
-容器默认只含虚构样例。若要指定自己的文档，运行时将目录以只读方式挂载到 `/docs`，并在命令末尾使用 `python web_server.py --host 0.0.0.0 --docs /docs`；确保挂载路径只含准备给本地界面和所选模型查看的资料。容器中的模型凭据通过 `KNOWLEDGE_AGENT_API_KEY` 环境变量提供，切勿把密钥写进镜像、命令历史或提交到 Git；不提供密钥时可离线使用。
+打开 `http://127.0.0.1:8000`。默认关键词检索，无需密钥或下载模型。容器只含虚构样例，以非 root 用户运行；应用文件系统只读，临时文件写入 `/tmp`，模型及索引写入独立的 `knowledge-data` 卷。健康检查确认本地监听端口可连接，不验证文档完整性、密码或模型服务；功能检查用 `python scripts/container_smoke.py`。查看日志用 `docker compose logs --tail 50 web`；停止用 `docker compose down`，模型与索引卷会保留。
+
+若 8000 端口被占用，先设置 `$env:KNOWLEDGE_PORT = "8001"` 再启动，访问对应端口。代码或样例变更后重新执行带 `--build` 的启动命令。
+
+构建默认使用固定 SHA-256 的官方 Python 镜像和 PyPI，Python 包按锁文件及哈希安装。Docker Hub 或 PyPI 无法访问时，可在本机已被 Git 忽略的 `.env` 配置可达镜像地址；这两个设置只影响构建下载来源，不改变运行时模型服务。镜像站也应保留同一摘要，避免浮动标签改变构建输入。
+
+```dotenv
+KNOWLEDGE_PYTHON_IMAGE=docker.m.daocloud.io/library/python:3.11-slim@sha256:e88e9763f943ec1834f992a4b51e0f24500486803e8bc534e5767af9ea65f6ce
+KNOWLEDGE_PIP_INDEX_URL=https://pypi.tuna.tsinghua.edu.cn/simple
+```
+
+容器不能读取 Windows Credential Manager。模型凭据通过当前终端的 `KNOWLEDGE_AGENT_API_KEY` 环境变量传入；可用下列隐藏输入方式配置，再重建容器。Compose 未配置密钥时仍能本地检索；每次模型请求仍须在页面明确授权。
+
+```powershell
+$env:KNOWLEDGE_AGENT_API_KEY = Read-Host "Model API key" -MaskInput
+docker compose up -d --wait
+Remove-Item Env:KNOWLEDGE_AGENT_API_KEY
+```
+
+服务地址与模型名称仍读取镜像中的 `model_config.json`，修改后需重新构建。不要把密钥写入该文件、镜像、命令历史或提交到 Git。隐藏输入需要 PowerShell 7；移除终端环境变量后，后续重建需重新输入密钥。
+
+启用向量或混合检索时，先显式下载模型到持久卷，再切换检索方式；构建镜像不会下载嵌入模型、复制本地缓存或私人文档。
+
+```powershell
+docker compose run --rm --no-deps web python vector_search.py --download-model --embedding-cache /data/models --model-source modelscope
+$env:KNOWLEDGE_SEARCH_MODE = "hybrid"
+docker compose up -d --wait
+```
+
+索引在启动时建立并保存在 `/data/index`；可将 `hybrid` 改为 `vector`。新终端默认回到 `keyword`，需重新设置环境变量。停止服务不删除模型与索引。
+
+需要使用自己的文档时，可以复用镜像并只读挂载明确授权的目录：
+
+```powershell
+docker run --rm -p 127.0.0.1:8001:8000 --mount "type=bind,source=E:/path/to/docs,target=/docs,readonly" knowledge-workspace:local python web_server.py --host 0.0.0.0 --docs /docs
+```
+
+将示例路径替换为实际文档目录；挂载范围应只包含准备给界面和所选模型查看的资料。此命令默认关键词检索；如需容器模型回答，可额外使用 `--env KNOWLEDGE_AGENT_API_KEY` 传入当前终端已配置的密钥。
+
+2026-10-14 已在本机 Docker Desktop 的 Linux 容器中完成镜像构建、Compose 启动及健康检查。首次直接拉取 Docker Hub 超时，改用上述镜像地址后构建成功，本机 `.env` 已保存这两个构建设置。真实网页 14 项检查通过，覆盖样例文档、检索来源、无答案、越界读取、远端许可与容器权限；容器内 14 项离线回归测试及依赖一致性检查通过，含真实 Chroma 和 MCP 子进程。测试工具仅临时装到容器 `/tmp`，未加入运行镜像；当日未请求真实远端模型，也未验证容器中真实嵌入模型的语义效果。2026-10-15 从本机 Credential Manager 将凭据注入 Compose 运行环境，真实网页模型回答成功并返回 `accounts.md` 的两条来源；没有将密钥写入项目文件，重新创建容器时需再次注入。
+
+2026-10-18 Docker Desktop 经正常启动恢复，未清理旧 socket、重置引擎或删除镜像/数据卷。当前生产镜像已更新，携带现有凭据重新创建 Compose 容器并健康启动；45 项 Linux 测试、24 题关键词评测、网页 HTTP 检查、运行权限及依赖检查通过，容器内 12 份运行源码与静态文件的哈希与工作区一致。此前真实嵌入模型在禁网容器内完成 24/24 混合检索，包含长片段尾部；文件密钥与多人部署组合也已用虚构账号验证。完整证据和仍需人工确认的项目见 [交付检查表](DELIVERY_CHECKLIST.md)。
 
 ## 命令行与验证
 
@@ -45,16 +144,55 @@ docker run --rm -p 127.0.0.1:8000:8000 knowledge-workspace
 ```powershell
 python demo_agent.py --question "忘记密码怎么重置"
 python demo_agent.py --question "忘记密码怎么重置" --agent --allow-remote
+```
+
+安装开发检查依赖后，可用 pytest 一次运行全部离线回归检查（含真实本地 HTTP、Chroma 和 MCP stdio 测试，不调用远端模型）：
+
+```powershell
+python -m pip install --require-hashes --only-binary=:all: -r requirements-dev.lock
+python scripts/verify.py
+```
+
+原有脚本也可分别运行；其中 `test_knowledge_agent.py` 使用临时样例文档，不依赖本机笔记：
+
+```powershell
 python test_demo_agent.py
 python test_knowledge_agent.py
 python test_web_server.py
+python test_vector_search.py
+python test_graph_agent.py
+python test_mcp.py
 python eval_demo.py
+python eval_demo.py --search-mode vector
+python eval_demo.py --search-mode hybrid
 ```
 
 ## 评测与边界
 
-`eval_demo.py` 包含 12 道有答案题、3 道无答案题，指标是 Top-3 来源命中数 / 12 和无答案误匹配数 / 3。样例文档与问题集同时设计，该结果不代表回答准确率、真实业务召回率或生产安全性。离线测试使用模拟模型，**不证明真实 API 在当前环境可用**；`test_knowledge_agent.py` 依赖本机早期 Vault 目录，换机器时不属于可复现验收。
+`evaluation/` 提供另一套完全虚构的六份资料和 24 道验收题，精确到片段，覆盖同义问法、多片段、相近制度、同文档错段、资料不足、制度冲突、文档指令和长片段尾部。使用方式和人工评分边界见 [独立资料验收](evaluation/README.md)。
 
-2026-10-14 本机样例评测：Top-3 来源命中 12/12，无答案误匹配 0/3。当前检索使用中文双字片段和关键词匹配，遇到同义词可能漏检。向量检索、混合检索、MCP 与 LangGraph 均未实现；引入新组件前先用真实问题记录失败案例。
+```powershell
+python eval_answers.py --search-mode hybrid --output output/evaluation/hybrid-offline.json
+# 显式允许仅用 evaluation/docs 的虚构资料调用真实模型
+python eval_answers.py --allow-remote --search-mode hybrid --output output/evaluation/hybrid-remote.json
+```
+
+2026-10-18 扩展资料 Top-5 精确片段检索：关键词和混合均为 24/24；未修改相似度阈值。真实 DeepSeek 历史扩题首轮为 21/24，三道拒答因检查器漏认表达而失败，修复后 24/24。本轮继续收紧回答范围与引用格式，中间两次全量评测均为 23/24，实际暴露空搜索耗尽轮次、命中长片段但漏读正文；修正提示词后最新 `hybrid-remote-delivery-20261018.json` 为 24/24，所有历史报告保留。逐题复核见 [最新助手复核](evaluation/ASSISTANT_REVIEW_DELIVERY_20261018.md)，少量有出处的多余信息和引用粒度仍待人工判断，不能视为生产准确率。
+
+离线检查现为 45 项，Windows Python 3.11 与 Linux Docker 均通过；包含 HTTP 边界、用户隔离、文件密钥、脱敏、长片段、真实 Chroma 和 MCP 子进程。网页 28 项原有检查与 32 项失败恢复检查全部通过，模型响应在浏览器本地模拟，检索和原文通过真实本地 HTTP 验证。真实远端调用单独记录，不属于离线或浏览器测试。
+
+`eval_demo.py` 包含 12 道有答案题、3 道无答案题，另增加 4 道同义问法。指标是 Top-3 文档来源命中数和无答案误匹配数；这些核心案例未通过时进程返回非零状态。关键词模式的同义问法结果作为基线报告，不作为失败门槛；向量和混合模式则须命中这些额外问法。样例文档、问题和相似度阈值共同参与开发，该结果不代表回答准确率、真实业务召回率或生产安全性，也不保证命中片段足以支持答案。离线测试使用模拟模型，**不证明真实 API 在当前环境可用**；`test_knowledge_agent.py` 使用临时样例，不依赖本机早期 Vault 目录。
+
+原样例评测使用默认阈值 0.48；2026-10-18 词汇扩展后关键词同义问法由 0/4 改善为 1/4，向量和混合的 4/4 为 2026-10-14 的运行记录：
+
+| 检索方式 | 原有题目 Top-3 来源命中 | 无答案误匹配 | 同义问法来源命中 |
+| --- | --- | --- | --- |
+| 关键词 | 12/12 | 0/3 | 1/4 |
+| 向量 | 12/12 | 0/3 | 4/4 |
+| 混合 | 12/12 | 0/3 | 4/4 |
+
+既有失败例：“登录口令想不起来了怎么办”在原始语义候选中未返回密码重置片段；本轮词汇扩展补充了关键词候选，尚未承诺所有同义问法均可召回。模型可能需要改写查询继续搜索，不能只凭文档名回答；直接读取未搜索命中的重置片段会被来源检查拒绝。
+
+`test_vector_search.py` 用真实 Chroma 和可控向量检查持久化、增量更新、目录隔离、无答案与禁止联网；它不评测真实模型的语义质量。`test_mcp.py` 启动真实 stdio 子进程，验证握手、工具发现、只读权限及 LangGraph 联动；模型输出仍使用模拟数据。重排序、长期记忆、外部网页/数据库工具尚未实现。
 
 `knowledge_agent.py` 末尾保留早期本机 Vault 练习入口，不用于网页产品和他人复现演示。

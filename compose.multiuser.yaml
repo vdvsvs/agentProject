@@ -1,0 +1,30 @@
+services:
+  web:
+    environment:
+      KNOWLEDGE_USERS_FILE: /run/secrets/workspace_users
+      KNOWLEDGE_AUDIT_FILE: /data/audit/events.jsonl
+      KNOWLEDGE_PUBLIC_ORIGIN: ${KNOWLEDGE_PUBLIC_ORIGIN:?Set an HTTPS public origin without a trailing slash}
+    secrets:
+      - workspace_users
+    volumes:
+      - type: bind
+        source: ${KNOWLEDGE_DOCS_PATH:?Set KNOWLEDGE_DOCS_PATH to the authorized document root}
+        target: /docs
+        read_only: true
+    command:
+      - python
+      - web_server.py
+      - --host
+      - 0.0.0.0
+      - --docs
+      - /docs
+      - --search-mode
+      - ${KNOWLEDGE_SEARCH_MODE:-keyword}
+      - --embedding-cache
+      - /data/models
+      - --index-dir
+      - /data/index
+
+secrets:
+  workspace_users:
+    file: ${KNOWLEDGE_USERS_PATH:?Set KNOWLEDGE_USERS_PATH to an external users JSON file}

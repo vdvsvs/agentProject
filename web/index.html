@@ -4,88 +4,116 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="color-scheme" content="light">
-  <title>知识库问答</title>
-  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%23086d70'/%3E%3Ctext x='32' y='44' font-size='39' fill='white' text-anchor='middle'%3E%E7%9F%A5%3C/text%3E%3C/svg%3E">
+  <meta name="theme-color" content="#f7f8f5">
+  <title>知识库问答 · 让答案有据可循</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='16' fill='%2323493c'/%3E%3Cpath d='M16 18h13l3 4 3-4h13v29H35l-3 3-3-3H16Z' fill='none' stroke='%23e7efc7' stroke-width='3'/%3E%3Cpath d='M32 23v24' stroke='%23e7efc7' stroke-width='3'/%3E%3C/svg%3E">
   <link rel="stylesheet" href="/app.css">
   <script src="/app.js" defer></script>
 </head>
 <body>
+  <svg class="icon-definitions" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <defs>
+      <symbol id="i-book" viewBox="0 0 24 24"><path d="M3 4h6a4 4 0 0 1 3 1.5A4 4 0 0 1 15 4h6v15h-6a4 4 0 0 0-3 1.5A4 4 0 0 0 9 19H3Z"/><path d="M12 6v14M6 8h3m6 0h3M6 12h3m6 0h3"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></symbol>
+      <symbol id="i-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8Zm0 0v5h5M8 12h8m-8 4h6"/></symbol>
+      <symbol id="i-spark" viewBox="0 0 24 24"><path d="m12 3 2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5ZM20 2v4m-2-2h4"/></symbol>
+      <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+      <symbol id="i-out" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+      <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol>
+    </defs>
+  </svg>
+  <a class="skip-link" href="#question">跳转到提问</a>
   <div class="app">
-    <header class="topbar">
-      <div class="identity">
-        <span class="logo" aria-hidden="true">知</span>
-        <div><strong>知识库问答</strong><small id="library-name">正在连接本地知识库</small></div>
+    <button class="library-overlay" id="library-overlay" type="button" aria-label="收起文档库" tabindex="-1"></button>
+    <aside class="library" id="library" aria-labelledby="library-title">
+      <a class="identity" href="/" aria-label="知识库问答首页">
+        <span class="logo"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span>
+        <span><strong>知识库问答</strong><small>KNOWLEDGE WORKSPACE</small></span>
+      </a>
+      <button class="icon-button library-close" id="library-close" type="button" aria-label="收起文档库"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button>
+      <a class="workspace-link" href="#main"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>知识问答<span class="nav-indicator"></span></a>
+      <div class="pane-heading"><h2 id="library-title">我的文档</h2><span class="counter" id="document-count">—</span></div>
+      <label class="document-filter"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="document-filter" type="search" placeholder="查找文档…" aria-label="按文件名筛选文档" autocomplete="off"><kbd>/</kbd></label>
+      <ul class="document-list" id="document-list" aria-label="知识库文档"></ul>
+      <p class="filter-empty" id="filter-empty" hidden>没有匹配的文档，换个名称试试。</p>
+      <div class="library-stats" id="library-stats" role="status">正在载入文档…</div>
+      <div class="library-bottom">
+        <div class="library-note"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg><strong>让知识，随时可用。</strong><p>从一个问题开始，<br>找到文档里值得信赖的依据。</p></div>
+        <div class="library-foot"><span class="dot"></span><span>本地知识库 · 只读访问</span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></div>
       </div>
-      <div class="connection" id="connection" role="status"><span class="dot"></span>连接中</div>
-    </header>
+    </aside>
 
-    <div class="workspace">
-      <aside class="library" aria-labelledby="library-title">
-        <div class="pane-heading">
-          <div><span class="eyebrow">LIBRARY</span><h2 id="library-title">文档库</h2></div>
-          <span class="counter" id="document-count">—</span>
-        </div>
-        <div class="library-stats" id="library-stats">正在载入文档…</div>
-        <ul class="document-list" id="document-list" aria-label="知识库文档"></ul>
-        <div class="library-foot"><span class="dot"></span>本地只读 · 不修改文档</div>
-      </aside>
+    <div class="content-shell">
+      <header class="topbar">
+        <div class="breadcrumb"><button class="icon-button" id="library-toggle" type="button" aria-label="展开文档库" aria-controls="library" aria-expanded="false"><svg class="icon" aria-hidden="true"><use href="#i-panel"/></svg></button><span class="breadcrumb-parent">工作空间</span><span class="breadcrumb-divider">/</span><strong>知识问答</strong></div>
+        <div class="topbar-actions"><div class="connection" id="connection" role="status"><span class="dot"></span><span>连接中</span></div><span class="topbar-separator"></span><button class="new-question" id="new-question" type="button" aria-label="新的提问" title="新的提问"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg><span>新的提问</span></button></div>
+      </header>
+      <div class="workspace">
+        <main class="main" id="main">
+          <div class="main-inner">
+            <div class="intro">
+              <span class="eyebrow"><span class="dot"></span>从你的知识库开始</span>
+              <h1>每一个好问题，<br>都值得一个<span>有据可循的答案。</span></h1>
+              <p>提问、找到依据、回到原文。让散落的文档，成为触手可及的知识。</p>
+            </div>
 
-      <main class="main">
-        <div class="main-inner">
-          <div class="intro">
-            <span class="eyebrow">KNOWLEDGE WORKSPACE</span>
-            <h1>知识库问答</h1>
-          </div>
+            <section class="composer" aria-labelledby="question-title">
+              <form id="ask-form">
+                <div class="composer-heading"><h2 id="question-title"><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>你想了解什么？</h2><span id="character-count">0 / 2000</span></div>
+                <label class="sr-only" for="question">输入你的知识库问题</label>
+                <textarea id="question" rows="3" maxlength="2000" placeholder="用自然语言描述你的问题，例如：忘记密码后，如何恢复账号？" required></textarea>
+                <div class="composer-actions">
+                  <fieldset class="mode-control" aria-label="问答模式">
+                    <legend class="sr-only">问答模式</legend>
+                    <label><input type="radio" name="mode" value="search" checked><span><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg>检索证据</span></label>
+                    <label id="answer-option"><input type="radio" name="mode" value="answer" disabled><span><svg class="icon" aria-hidden="true"><use href="#i-spark"/></svg>模型回答</span></label>
+                  </fieldset>
+                  <button class="submit" id="submit" type="submit"><span id="submit-label">开始检索</span><svg class="icon" aria-hidden="true"><use href="#i-arrow"/></svg></button>
+                </div>
+                <label class="permission" id="permission-wrap" hidden><input type="checkbox" id="allow-remote"><span>同意将本次问题、相关文档片段及文件名发送给已配置的模型服务商。系统遮盖常见号码、邮箱及密钥字段，并阻断私钥内容；仍需检查其他敏感信息。</span></label>
+                <p class="form-message" id="form-message" role="alert" hidden></p>
+              </form>
+            </section>
+            <div class="composer-foot"><span id="question-hint"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><span id="mode-hint">仅在本地检索，文档内容不外传</span></span><span class="keyboard-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd> 提交</span></div>
 
-          <section class="composer" aria-labelledby="question-title">
-            <div class="composer-heading"><h2 id="question-title">你的问题</h2><span id="question-hint">检索模式仅在本地查找证据</span></div>
-            <form id="ask-form">
-              <label class="sr-only" for="question">输入问题</label>
-              <textarea id="question" rows="3" maxlength="2000" placeholder="例如：忘记密码后如何重置？" required></textarea>
-              <div class="composer-actions">
-                <fieldset class="mode-control" aria-label="问答模式">
-                  <legend class="sr-only">问答模式</legend>
-                  <label><input type="radio" name="mode" value="search" checked><span>检索证据</span></label>
-                  <label id="answer-option"><input type="radio" name="mode" value="answer"><span>模型回答</span></label>
-                </fieldset>
-                <button class="submit" id="submit" type="submit">开始检索 <span aria-hidden="true">↗</span></button>
+            <section class="suggestions" id="suggestions" aria-labelledby="suggestions-title" hidden>
+              <h2 id="suggestions-title">不知道从哪开始？试着问问</h2>
+              <div class="suggestion-grid">
+                <button class="suggestion" type="button" data-question="忘记密码后如何重置？"><span class="suggestion-icon sage"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></span><span><strong>找回账号</strong><small>忘记密码后如何重置？</small></span><svg class="icon suggestion-arrow" aria-hidden="true"><use href="#i-out"/></svg></button>
+                <button class="suggestion" type="button" data-question="差旅报销需要哪些材料？"><span class="suggestion-icon sand"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg></span><span><strong>了解报销</strong><small>差旅报销需要哪些材料？</small></span><svg class="icon suggestion-arrow" aria-hidden="true"><use href="#i-out"/></svg></button>
+                <button class="suggestion" type="button" data-question="突发病假什么时候补交申请？"><span class="suggestion-icon lavender"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></span><span><strong>查看请假制度</strong><small>突发病假什么时候补交申请？</small></span><svg class="icon suggestion-arrow" aria-hidden="true"><use href="#i-out"/></svg></button>
               </div>
-              <label class="permission" id="permission-wrap" hidden><input type="checkbox" id="allow-remote"><span>我同意将问题和相关文档片段发送给已配置的模型服务商</span></label>
-              <p class="form-message" id="form-message" role="alert" hidden></p>
-            </form>
-          </section>
+            </section>
 
-          <section class="results" aria-labelledby="result-title">
-            <div class="section-heading">
-              <div><span class="eyebrow">RESPONSE</span><h2 id="result-title">检索结果</h2></div>
-              <span class="result-tag" id="result-tag">等待提问</span>
-            </div>
-            <div class="answer" id="answer" aria-live="polite">
-              <div class="empty-mark" aria-hidden="true">⌕</div>
-              <h3>等待提问</h3>
-            </div>
-          </section>
-        </div>
-      </main>
+            <section class="results" id="results" aria-labelledby="result-title">
+              <div class="section-heading"><h2 id="result-title">检索结果</h2><span class="result-tag" id="result-tag">等待提问</span></div>
+              <div class="answer" id="answer" aria-live="polite" aria-busy="false">
+                <div class="empty-state"><div class="empty-art" aria-hidden="true"><span class="paper paper-back"></span><span class="paper paper-front"><svg class="icon"><use href="#i-search"/></svg><i></i><i></i></span><span class="art-spark">✧</span></div><h3>答案，藏在你的知识里</h3><p>在上方输入问题，相关证据会在这里展开。<br>每一条来源，都可以回到原文核对。</p></div>
+              </div>
+              <div class="result-recovery" id="answer-recovery" hidden><p id="recovery-hint">可以查看来源原文，或用同一问题在本地重新检索。</p><button class="submit" id="local-search" type="button" aria-describedby="recovery-hint">改用本地检索<svg class="icon" aria-hidden="true"><use href="#i-search"/></svg></button></div>
+            </section>
+            <footer class="main-foot"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg>让信息有出处，让判断有依据。</footer>
+          </div>
+        </main>
 
-      <aside class="evidence" aria-labelledby="source-title">
-        <div class="pane-heading">
-          <div><span class="eyebrow">REFERENCES</span><h2 id="source-title">来源</h2></div>
-          <span class="counter" id="source-count">0</span>
-        </div>
-        <div id="source-list" class="source-list"><p class="aside-empty">暂无来源</p></div>
-        <div class="evidence-foot">引用内容请以原始文档为准</div>
-      </aside>
+        <aside class="evidence" aria-labelledby="source-title">
+          <div class="pane-heading"><h2 id="source-title"><svg class="icon" aria-hidden="true"><use href="#i-file"/></svg>参考来源</h2><span class="counter" id="source-count">0</span></div>
+          <p class="evidence-description">先找到证据，再形成判断。</p>
+          <div id="source-list" class="source-list"><div class="source-empty"><div class="source-empty-icon"><svg class="icon" aria-hidden="true"><use href="#i-book"/></svg></div><h3>等待一份可靠的依据</h3><p>检索命中的文档片段将出现在这里，<br>点击即可查看原文与高亮位置。</p></div></div>
+          <div class="evidence-foot"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg><p>回答可以辅助理解，<br>重要信息请以原始文档为准。</p></div>
+          <div class="collection-label"><span class="dot"></span>当前知识库<span id="library-name">正在连接…</span></div>
+        </aside>
+      </div>
     </div>
   </div>
 
   <dialog id="document-dialog" aria-labelledby="document-title">
-    <div class="dialog-head">
-      <div><span class="eyebrow">DOCUMENT VIEWER</span><h2 id="document-title"></h2></div>
-      <button class="icon-button" type="button" id="close-dialog" aria-label="关闭文档预览" title="关闭文档预览">×</button>
-    </div>
+    <div class="dialog-head"><div><span class="eyebrow">回到知识的出处</span><h2 id="document-title"></h2></div><button class="icon-button" type="button" id="close-dialog" aria-label="关闭文档预览"><svg class="icon" aria-hidden="true"><use href="#i-close"/></svg></button></div>
     <p class="dialog-meta" id="document-meta"></p>
-    <div class="document-content" id="document-content"></div>
+    <div class="document-content" id="document-content" tabindex="0"></div>
   </dialog>
 </body>
 </html>
