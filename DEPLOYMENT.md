@@ -17,7 +17,7 @@ python scripts/container_smoke.py
 
 `Dockerfile` 默认固定基础镜像摘要。镜像代理配置也应带同一摘要；已有 `.env` 若仍使用浮动标签，需要自行更新该公开构建参数。`test` 阶段运行离线测试和 24 题检索评测，报告写入 `/tmp`；默认 `production` 阶段不含测试资料、开发工具或本机缓存。
 
-`.github/workflows/checks.yml` 在 Windows/Linux 上安装锁文件并运行离线检查，另构建测试镜像并检查运行中的网页容器。该工作流不使用真实凭据或远端模型；本轮尚未推送，不能将本机通过算作 GitHub 已运行。
+`.github/workflows/checks.yml` 在 Windows/Linux 上安装锁文件并运行离线检查，另构建测试镜像并检查运行中的网页容器。该工作流不使用真实凭据或远端模型。2026-10-18 已首次推送，首轮因 YAML 语法错误未进入任务执行；该错误已复现并修正，远端任务结果须在 GitHub Actions 中单独核对。
 
 ## 文件密钥
 
