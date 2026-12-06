@@ -126,8 +126,9 @@ def main():
     finally:
         if client is not None:
             client.close()
-        if args.search_mode != "keyword":
-            tools.client.close()
+        client_index = getattr(tools, "client", None)
+        if client_index is not None:
+            client_index.close()
     report["passed"] = sum(not row["checks"] for row in report["cases"])
     args.output.parent.mkdir(parents=True, exist_ok=True)
     args.output.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")

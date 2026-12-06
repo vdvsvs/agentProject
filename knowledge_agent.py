@@ -4,10 +4,11 @@ import os
 import re
 import sys
 
+from chunking import CHUNK_OVERLAP, CHUNK_SIZE, chunk_documents
+
 
 VAULT = Path("E:/Obsidian Vault")
 NOTES_ROOT = VAULT / "学习计划"
-CHUNK_SIZE = 1000
 MODEL_CONFIG_PATH = Path(__file__).with_name("model_config.json")
 
 
@@ -70,39 +71,6 @@ def search_documents(
 
     results = sorted(results, key=lambda document: document["score"], reverse=True)
     return results if limit is None else results[:limit]
-
-
-def chunk_documents(
-    documents: list[dict[str, str | int]], chunk_size: int = CHUNK_SIZE
-) -> list[dict[str, str | int]]:
-    chunks = []
-
-    for document in documents:
-        content = str(document["content"])
-        chunk_id = 1
-        start = 0
-        for paragraph in content.split("\n\n"):
-            paragraph_start = content.find(paragraph, start)
-            if not paragraph:
-                start += 2
-                continue
-
-            for offset in range(0, len(paragraph), chunk_size):
-                text = paragraph[offset : offset + chunk_size]
-                chunks.append(
-                    {
-                        "path": document["path"],
-                        "chunk_id": chunk_id,
-                        "start": paragraph_start + offset,
-                        "end": paragraph_start + offset + len(text) - 1,
-                        "content": text,
-                    }
-                )
-                chunk_id += 1
-
-            start = paragraph_start + len(paragraph) + 2
-
-    return chunks
 
 
 def format_evidence_report(

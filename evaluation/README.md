@@ -23,6 +23,28 @@ python evaluation/prepare_review.py output/evaluation/hybrid-remote.json --outpu
 
 离线结果是原始问法的一次检索，远端结果是 Agent 可以改写查询后的完整回答。远端模式的通过数依据答案检查计算，原始检索缺口仍保留在 `retrieval_ok` 字段中，两者不能混为一个指标。
 
+
+## 原文区间检索基准（14 题）
+
+`retrieval_cases.json` 是另一组新编检索题，使用 `path + 原文字符 start/end` 作为 gold 标注；位置按 Python 字符索引，`end` 为 inclusive。它不会把固定的 `chunk_id` 写进标注，因此可在 500/50、800/80、1000/0 等切片设置之间复用。包含 11 道有依据查询、3 道无答案查询，以及多片段、同文档范围、冲突规则、资料不足和长文档尾部。
+
+运行时不调用远端 LLM：
+
+```powershell
+python eval_retrieval.py --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
+python eval_retrieval.py --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
+python eval_retrieval.py --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
+
+# 对比分块参数时，保持检索方式、问题集和 Top-K 一致
+python eval_retrieval.py --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
+```
+
+报告记录语料/题集 SHA-256、分块设置、索引构建时间、平均查询延迟、Precision@5、Recall@5、MRR 和无答案误检率。Precision@5、Recall@5 与 MRR 均只在有答案查询上计算；无答案误检率单独在无答案查询上计算，定义为检索器返回至少一个候选的比例。候选片段需与 gold span 位于同一路径，且重叠区间占较短区间至少 50%，才算相关。
+
+这 14 道题的问法为本轮新编，但语料来自项目已有的虚构评测资料，部分语料早已参与系统迭代。它适合验证实现和参数变化，不应被描述成独立外部语料上的泛化成绩。论文最终对照还应增加未参与调参的文档与查询，并在四种检索方法上使用完全相同的语料、分块、Top-K 和标注。
+
 ## 自动检查与人工验收
 
 自动检查要求答案正文包含必要事实和预期片段引用，引用必须对应实际 `read`。它与回答出口共用正文提取规则，先移除“已读取来源”尾部，避免模型自写附录或应用来源列表代替正文引用；允许标准引用携带字符范围。有效引用旁夹带可识别错误格式时也拒绝通过。错金额、错片段、伪造引用、混合错误格式、仅列来源及无依据定量答案均有检查器回归测试。

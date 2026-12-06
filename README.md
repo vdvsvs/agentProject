@@ -32,11 +32,31 @@ python vector_search.py --download-model --model-source modelscope
 python web_server.py --search-mode hybrid
 ```
 
-下载成功后，向量计算与查询全部在本机完成，运行时不自动下载模型。可选 `--search-mode keyword|vector|hybrid`；默认仍是 `keyword`。`hybrid` 用倒数排名融合合并关键词和向量候选，先按相似度过滤向量结果；没有候选时明确返回依据不足。
+下载成功后，向量计算与查询全部在本机完成，运行时不自动下载模型。可选 `--search-mode keyword|bm25|vector|hybrid`；默认仍是 `keyword`。`bm25` 是独立的 Okapi BM25 词项统计基线，中文使用重叠双字切词并保留词频；`hybrid` 继续使用原关键词+向量倒数排名融合（RRF，k=60），不会被 BM25 替换。没有候选时明确返回依据不足。通过 `--chunk-size` 与 `--chunk-overlap` 可设置原文片段目标长度和相邻重叠，单位为 Python 字符；默认 1000/0 保持原有固定长度行为。切片先按 Markdown 空行分段；自定义参数时，在每个长度窗口的最后 40% 范围优先选择句末标点，找不到再按长度硬切，并按 overlap 回退下一片段。`start/end` 是原文 Python 字符索引，`end` 包含末位。当前未对 Markdown 表格和代码块做专门解析，过长结构块仍可能被硬切。非默认分块配置的向量索引使用独立 Chroma 集合。
 
 模型与索引默认保存在已排除提交的 `.knowledge_cache/`。可用 `--embedding-cache`、`--index-dir` 指定其他位置；两者都必须位于只读文档目录之外。支持缓存复用和启动时增量更新，旧片段会从索引移除；不同文档目录使用独立集合。文档变更后重启服务，避免运行时混用新旧来源。模型文件也可放在 `--embedding-cache` 指定的目录，目录须包含完整 ONNX 模型与分词文件。
 
 默认 `--min-similarity 0.48` 是在本仓库虚构样例上校准的阈值，不是通用标准。降低阈值可能增加误匹配，换资料后应重新评测。长片段按最多 480 个 UTF-8 字节、重叠 20 字符分窗建立向量，避免原先只嵌入开头而漏掉尾部；检索去重后仍返回原片段编号和字符范围。索引属于文档的派生数据，使用私人资料时也应按私人资料管理缓存。更新和恢复操作见 [部署与维护](DEPLOYMENT.md)。
+
+## 检索方法对比与分块实验
+
+新增的 `evaluation/retrieval_cases.json` 使用 14 道新编写的检索问题，标注依据是 `path + 原文字符 start/end`，而不是易随切片变化的 `chunk_id`。它覆盖常规事实、同一文档不同片段、多片段冲突、资料不足、长文档尾部和无答案问题。当前语料仍是项目内虚构资料，且资料曾用于早期调参；这是一套可复跑的查询留出对照，不等于完全独立的真实业务测试集。
+
+同一语料、同一分块配置、同一 Top-K 下分别运行四种检索方法：
+
+```powershell
+python eval_retrieval.py --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
+python eval_retrieval.py --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
+python eval_retrieval.py --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
+
+# 单独比较不同分块配置，四种检索方式均使用相同配置
+python eval_retrieval.py --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 100 --output output/evaluation/hybrid-1000-100.json
+```
+
+报告写入被 Git 忽略的 `output/evaluation/`，记录语料和题集 SHA-256、参数、索引构建时间、查询延迟、Precision@5、Recall@5、MRR 和无答案误检率。切片参数是实验变量而非预设最优值；论文中应报告实际跑出的结果。为了形成严格的独立测试，最终还应另留未参与开发调参的语料和问题，并对每种方法使用完全相同的测试范围。
 
 ## 模型回答
 

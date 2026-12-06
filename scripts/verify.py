@@ -13,6 +13,10 @@ def main():
         [sys.executable, "-m", "pip", "check"],
         [sys.executable, "eval_demo.py"],
         [sys.executable, "eval_answers.py", "--output", "output/evaluation/ci-keyword.json"],
+        [sys.executable, "eval_retrieval.py", "--search-mode", "keyword",
+         "--output", "output/evaluation/ci-keyword-retrieval.json"],
+        [sys.executable, "eval_retrieval.py", "--search-mode", "bm25",
+         "--output", "output/evaluation/ci-bm25-retrieval.json"],
         ["node", "--check", "web/app.js"],
         ["git", "diff", "--check"],
     ):

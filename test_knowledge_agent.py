@@ -73,3 +73,50 @@ def test_invalid_markdown_stops_loading_without_exposing_path(tmp_path):
 
 if __name__ == "__main__":
     main()
+
+
+def test_chunking_supports_sentence_boundaries_overlap_and_source_offsets():
+    from knowledge_agent import chunk_documents
+
+    sentence = "甲" * 18 + "。"
+    content = sentence * 3
+    chunks = chunk_documents(
+        [{"path": "notes.md", "content": content}],
+        chunk_size=30,
+        chunk_overlap=4,
+    )
+
+    assert len(chunks) >= 2
+    for chunk in chunks:
+        assert len(chunk["content"]) <= 30
+        assert content[chunk["start"]:chunk["end"] + 1] == chunk["content"]
+
+    for previous, current in zip(chunks, chunks[1:]):
+        overlap_start = current["start"]
+        overlap_end = previous["end"] + 1
+        assert overlap_end - overlap_start == 4
+        assert previous["content"][-4:] == current["content"][:4]
+
+
+def test_chunking_rejects_invalid_parameters():
+    from knowledge_agent import chunk_documents
+
+    documents = [{"path": "notes.md", "content": "一段内容。"}]
+    with pytest.raises(ValueError, match="positive integer"):
+        chunk_documents(documents, chunk_size=0)
+    with pytest.raises(ValueError, match="smaller than"):
+        chunk_documents(documents, chunk_size=10, chunk_overlap=10)
+    with pytest.raises(ValueError, match="non-negative"):
+        chunk_documents(documents, chunk_size=10, chunk_overlap=-1)
+
+
+
+def test_default_chunking_preserves_fixed_width_baseline():
+    content = "甲" * 1001 + "\n\n" + "乙" * 1001
+    chunks = chunk_documents([{"path": "baseline.md", "content": content}])
+
+    assert [(item["start"], item["end"]) for item in chunks] == [
+        (0, 999), (1000, 1000), (1003, 2002), (2003, 2003)
+    ]
+    for item in chunks:
+        assert content[item["start"]:item["end"] + 1] == item["content"]
