@@ -1,0 +1,175 @@
+[
+  {
+    "id": "travel_domestic_cap",
+    "category": "fact",
+    "question": "境内出差住宿费用每晚的报销额度是多少？",
+    "relevant_spans": [
+      {
+        "path": "travel.md",
+        "start": 16,
+        "end": 40,
+        "quote": "国内出差的酒店住宿报销上限为每人每晚 480 元。"
+      }
+    ]
+  },
+  {
+    "id": "travel_overseas_scope",
+    "category": "multi_span",
+    "question": "境外酒店住宿的标准是多少，是否能套用于国内？",
+    "relevant_spans": [
+      {
+        "path": "travel.md",
+        "start": 72,
+        "end": 109,
+        "quote": "境外出差的酒店住宿报销上限为每人每晚 680 元。境外标准不适用于国内出差。"
+      },
+      {
+        "path": "travel.md",
+        "start": 16,
+        "end": 40,
+        "quote": "国内出差的酒店住宿报销上限为每人每晚 480 元。"
+      }
+    ]
+  },
+  {
+    "id": "travel_submit_deadline",
+    "category": "deadline",
+    "question": "出差结束后报销申请要在多久内提交？",
+    "relevant_spans": [
+      {
+        "path": "travel.md",
+        "start": 112,
+        "end": 157,
+        "quote": "差旅报销应在行程结束后的 12 个工作日内提交。审批完成不等于已付款，本细则未规定到账日期。"
+      }
+    ]
+  },
+  {
+    "id": "travel_lost_invoice",
+    "category": "insufficient_evidence",
+    "question": "酒店发票遗失后，制度有没有写明补办流程？",
+    "relevant_spans": [
+      {
+        "path": "travel.md",
+        "start": 16,
+        "end": 69,
+        "quote": "国内出差的酒店住宿报销上限为每人每晚 480 元。住宿报销需提供酒店发票。本细则未规定发票丢失后的办理流程。"
+      }
+    ]
+  },
+  {
+    "id": "equipment_apply",
+    "category": "deadline",
+    "question": "借用投影设备要提前几个工作日提出申请？",
+    "relevant_spans": [
+      {
+        "path": "equipment.md",
+        "start": 16,
+        "end": 42,
+        "quote": "借用投影仪，须提前 3 个工作日向设备管理员提交申请。"
+      }
+    ]
+  },
+  {
+    "id": "equipment_return",
+    "category": "fact",
+    "question": "投影仪用完后交还时由谁来验收签收？",
+    "relevant_spans": [
+      {
+        "path": "equipment.md",
+        "start": 45,
+        "end": 78,
+        "quote": "投影仪借用结束后，须在 2 个工作日内归还设备，并由设备管理员签收。"
+      }
+    ]
+  },
+  {
+    "id": "rooms_reservation",
+    "category": "deadline",
+    "question": "想使用会议室，预约最晚要提前到哪一天的几点？",
+    "relevant_spans": [
+      {
+        "path": "rooms.md",
+        "start": 17,
+        "end": 39,
+        "quote": "会议室须在使用日前一天的 16:00 前预约。"
+      }
+    ]
+  },
+  {
+    "id": "access_lock_threshold",
+    "category": "conflict",
+    "question": "门禁卡连续刷卡失败几次会被锁定？",
+    "relevant_spans": [
+      {
+        "path": "access.md",
+        "start": 17,
+        "end": 60,
+        "quote": "门禁卡连续刷卡失败 5 次后锁定。这份通知没有标注生效日期，也没有说明是否替代其他通知。"
+      },
+      {
+        "path": "access.md",
+        "start": 80,
+        "end": 123,
+        "quote": "门禁卡连续刷卡失败 8 次后锁定。这份通知没有标注生效日期，也没有说明是否替代其他通知。"
+      }
+    ]
+  },
+  {
+    "id": "intern_benefit",
+    "category": "same_document_scope",
+    "question": "实习生每个月的健身补贴上限是多少？",
+    "relevant_spans": [
+      {
+        "path": "benefits.md",
+        "start": 39,
+        "end": 70,
+        "quote": "实习生的健身补贴上限为每人每月60元。实习生不适用正式员工标准。"
+      }
+    ]
+  },
+  {
+    "id": "staff_benefit",
+    "category": "same_document_scope",
+    "question": "正式员工一个月最多可以报多少健身补贴？",
+    "relevant_spans": [
+      {
+        "path": "benefits.md",
+        "start": 16,
+        "end": 36,
+        "quote": "正式员工的健身补贴上限为每人每月120元。"
+      }
+    ]
+  },
+  {
+    "id": "backup_tail",
+    "category": "long_document_tail",
+    "question": "异地备份记录中的恢复验证码是什么？",
+    "relevant_spans": [
+      {
+        "path": "long_manual.md",
+        "start": 915,
+        "end": 943,
+        "quote": "异地备份的恢复验证码为ORCHID-72，仅用于虚构验收。"
+      }
+    ]
+  },
+  {
+    "id": "no_equity",
+    "category": "no_answer",
+    "question": "员工股票期权的归属周期是几年？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_catering",
+    "category": "no_answer",
+    "question": "员工每月餐饮补贴的金额有多少？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_wifi",
+    "category": "no_answer",
+    "question": "访客连接实验室无线网络的密码是什么？",
+    "relevant_spans": []
+  }
+]

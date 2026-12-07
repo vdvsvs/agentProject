@@ -187,7 +187,7 @@ def test_evaluation_success(monkeypatch):
 
     monkeypatch.setattr(sys, "argv", ["eval_demo.py"])
     monkeypatch.setattr(eval_demo, "load_tools", lambda args: MatchingTools())
-    monkeypatch.setattr(eval_demo, "KnowledgeTools", lambda root: MatchingTools())
+    monkeypatch.setattr(eval_demo, "KnowledgeTools", lambda root, **kwargs: MatchingTools())
 
     assert run_evaluation() == 0
 
@@ -204,7 +204,7 @@ def test_vector_evaluation_requires_paraphrase_hits(monkeypatch):
 
     monkeypatch.setattr(sys, "argv", ["eval_demo.py", "--search-mode", "vector"])
     monkeypatch.setattr(eval_demo, "load_tools", lambda args: MissingParaphrases())
-    monkeypatch.setattr(eval_demo, "KnowledgeTools", lambda root: MissingParaphrases())
+    monkeypatch.setattr(eval_demo, "KnowledgeTools", lambda root, **kwargs: MissingParaphrases())
 
     assert run_evaluation() == 1
 

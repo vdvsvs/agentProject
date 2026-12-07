@@ -10,15 +10,17 @@
 | 网页接口集成测试 | `test_web_server.py` | 用本地 HTTP 服务和模拟模型检查页面缓存、请求校验、连续拒绝请求的连接稳定性、正文长度/截断/超时、文档范围、远端许可与实际来源。 |
 | 演示入口与工具调用 | `demo_agent.py` | 命令行参数、问题关键词、`search` / `read` 工具、模型工具循环、来源核对及远端发送许可；提示词约束回答范围、冲突与无答案表达、空搜索停止和命中后读取正文。 |
 | 工具参数与来源权限 | `agent_tools.py` | 校验模型工具参数，跟踪本次请求或 MCP 会话搜索与读取的片段；统一在模型发送前遮盖预览和正文、检查敏感文件名。回答出口核对引用身份与可识别错误格式，先剥离模型自写来源附录；网页、手写循环、图编排和评测器复用。 |
-| 向量及混合检索 | `vector_search.py` | 缓存中文嵌入模型、Chroma 持久化与启动增量同步；按 UTF-8 字节分窗覆盖长片段，去重恢复原片段身份；缓存和索引在文档根外，提供余弦过滤、倒数排名融合及入口共用参数。 |
+| BM25 检索 | `bm25_search.py` | 对相同文档片段使用中文重叠双字词项，保留词频并按 Okapi BM25（k1=1.5、b=0.75）排序；作为独立基线，不改变原混合算法。 |
+| 向量及混合检索 | `vector_search.py` | 缓存中文嵌入模型、Chroma 持久化与启动增量同步；按 UTF-8 字节分窗覆盖长片段，去重恢复原片段身份；缓存和索引在文档根外，提供余弦过滤、倒数排名融合及入口共用参数；非默认切分参数使用独立 Chroma 集合。 |
 | 图编排 | `graph_agent.py` | LangGraph 状态、模型/工具节点、来源权限、条件终止及五轮工具上限；支持本地同步和 MCP 异步工具。 |
 | MCP 服务及接入 | `mcp_server.py`、`mcp_client.py` | MCP 2.x stdio 服务暴露三个只读知识库工具；客户端通过协议调用并接入 LangGraph。 |
-| 自动回归检查 | `test_*.py`、`scripts/verify.py`、`.github/workflows/checks.yml` | 45 项离线回归、依赖/JS/差异/文件长度检查及 Windows/Linux 自动工作流；覆盖真实 HTTP、Chroma 和 MCP 子进程，不依赖私人笔记或远端模型。 |
+| 自动回归检查 | `test_*.py`、`scripts/verify.py`、`.github/workflows/checks.yml` | 离线回归、依赖/JS/差异/文件长度检查及 Windows/Linux 自动工作流；覆盖真实 HTTP、Chroma 和 MCP 子进程，不依赖私人笔记或远端模型。 |
 | 交付缺口回归 | `test_delivery_regressions.py` | 检查住宿同义问法、邮箱/密钥遮盖、私钥阻断、长片段尾部与原始字符范围、增量更新及新索引重建一致性。 |
-| 文档处理与模型能力 | `knowledge_agent.py` | UTF-8 读取、切分与检索、构造证据、手机号/证件/邮箱/常见凭据格式遮盖和私钥阻断；统一环境变量、外部文件和 Windows Credential Manager 凭据读取；保留早期 Vault 练习入口。 |
+| 文档切分 | `chunking.py` | 统一处理默认 1000/0 固定切分、实验长度/重叠配置、句末边界优先与原文 inclusive 字符区间；`knowledge_agent.py` 重新导出兼容函数。 |
+| 文档处理与模型能力 | `knowledge_agent.py` | UTF-8 读取、证据构造、手机号/证件/邮箱/常见凭据格式遮盖和私钥阻断；统一环境变量、外部文件和 Windows Credential Manager 凭据读取；保留早期 Vault 练习入口。 |
 | 模型凭据配置 | `configure_credential.py`、`model_config.json` | 将 API Key 写入 Windows Credential Manager；JSON 仅保存模型地址、名称及凭据名称。 |
 | 虚构演示数据 | `sample_docs/*.md` | 账号、请假、报销、支持四类示例制度；默认演示仅读取这个目录。 |
-| 可复现评测 | `eval_demo.py` | 在同一套样例题和同义问法上比较关键词、向量及混合检索；原题及无答案用例是所有模式的失败门槛，同义问法用于验证语义检索收益；不评测模型回答质量。 |
+| 可复现评测 | `eval_demo.py`、`eval_retrieval.py`、`evaluation/retrieval_cases.json` | 比较关键词、BM25、向量和混合检索；另以 path + 原文字符区间标注 14 道查询，计算 P@5、Recall@5、MRR、无答案误检率和耗时；原题及无答案用例是所有模式的失败门槛，同义问法用于验证语义检索收益；不评测模型回答质量。 |
 | 独立资料与回答验收 | `evaluation/docs/`、`evaluation/cases.json`、`evaluation/README.md`、`eval_answers.py` | 六份虚构资料、24 题 Top-5 精确片段及可选真实回答检查；支持按题筛选，保留实际读取、事实、拒答和来源指纹；自动通过不代表语义正确。 |
 | 回答复核材料 | `evaluation/prepare_review.py`、`evaluation/ASSISTANT_REVIEW_20261018.md`、`evaluation/ASSISTANT_REVIEW_DELIVERY_20261018.md` | 从已保存真实报告生成不覆盖旧材料的逐题签字表；记录各轮助手复核结论、报告 SHA-256、历史失败和人工待验收边界。 |
 | 模型边界与验收器检查 | `test_model_boundary.py`、`test_answer_sources.py`、`test_eval_answers.py` | 验证问题/片段脱敏、敏感文件名阻断、MCP 原文保留、缺失和未读取引用拦截；检查错误事实、错误片段、混合错误格式及模型自写来源附录不能通过验收。 |

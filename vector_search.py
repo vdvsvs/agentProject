@@ -6,6 +6,8 @@ from pathlib import Path
 from urllib.request import urlopen
 
 from demo_agent import KnowledgeTools
+from knowledge_agent import CHUNK_OVERLAP, CHUNK_SIZE
+from bm25_search import BM25KnowledgeTools
 
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 CACHE_DIR = Path(__file__).with_name(".knowledge_cache")
@@ -82,8 +84,9 @@ class VectorKnowledgeTools(KnowledgeTools):
         self, root: Path, index_dir: Path = CACHE_DIR / "index", *,
         mode="vector", min_similarity=0.48, encoder=None,
         embedding_cache: Path = CACHE_DIR / "models",
+        chunk_size: int = CHUNK_SIZE, chunk_overlap: int = CHUNK_OVERLAP,
     ):
-        super().__init__(root)
+        super().__init__(root, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
         if mode not in ("vector", "hybrid"):
             raise ValueError("Expected vector or hybrid retrieval")
         if not 0 <= min_similarity <= 1:
@@ -101,7 +104,10 @@ class VectorKnowledgeTools(KnowledgeTools):
         self.client = chromadb.PersistentClient(
             path=str(index_dir), settings=Settings(anonymized_telemetry=False)
         )
-        namespace = hashlib.sha256(f"{root.resolve()}\0{MODEL_NAME}".encode()).hexdigest()
+        namespace_identity = f"{root.resolve()}\0{MODEL_NAME}"
+        if chunk_size != CHUNK_SIZE or chunk_overlap != CHUNK_OVERLAP:
+            namespace_identity += f"\0chunking-v2\0{chunk_size}\0{chunk_overlap}"
+        namespace = hashlib.sha256(namespace_identity.encode()).hexdigest()
         self.collection = self.client.get_or_create_collection(
             name=f"kb-{namespace[:32]}",
             embedding_function=None,
@@ -115,7 +121,6 @@ class VectorKnowledgeTools(KnowledgeTools):
                 key = hashlib.sha256(identity.encode()).hexdigest()
                 self.vector_chunks[key] = chunk
                 vector_texts[key] = window
-        # ponytail: load IDs at startup for small KBs; paginate when the index grows.
         existing = set(self.collection.get(include=[])["ids"])
         missing = [key for key in self.vector_chunks if key not in existing]
         for start in range(0, len(missing), 64):
@@ -136,8 +141,6 @@ class VectorKnowledgeTools(KnowledgeTools):
             return []
         candidates = min(len(self.chunks), max(limit, 20) if self.mode == "hybrid" else limit)
         vector = next(iter(self.encoder.query_embed(query)))
-        # Multiple windows can belong to one source. Widen until enough distinct
-        # chunks are available, rather than letting one long chunk fill Top-N.
         count = min(len(self.vector_chunks), candidates)
         while True:
             result = self.collection.query(
@@ -178,18 +181,27 @@ class VectorKnowledgeTools(KnowledgeTools):
 
 
 def add_retrieval_arguments(parser):
-    parser.add_argument("--search-mode", choices=("keyword", "vector", "hybrid"), default="keyword")
+    parser.add_argument("--search-mode", choices=("keyword", "bm25", "vector", "hybrid"), default="keyword")
     parser.add_argument("--index-dir", type=Path, default=CACHE_DIR / "index")
     parser.add_argument("--embedding-cache", type=Path, default=CACHE_DIR / "models")
     parser.add_argument("--min-similarity", type=float, default=0.48)
+    parser.add_argument("--chunk-size", type=int, default=CHUNK_SIZE)
+    parser.add_argument("--chunk-overlap", type=int, default=CHUNK_OVERLAP)
 
 
 def load_tools(args):
+    chunk_options = {
+        "chunk_size": args.chunk_size,
+        "chunk_overlap": args.chunk_overlap,
+    }
     if args.search_mode == "keyword":
-        return KnowledgeTools(args.docs)
+        return KnowledgeTools(args.docs, **chunk_options)
+    if args.search_mode == "bm25":
+        return BM25KnowledgeTools(args.docs, **chunk_options)
     return VectorKnowledgeTools(
         args.docs, args.index_dir, mode=args.search_mode,
         min_similarity=args.min_similarity, embedding_cache=args.embedding_cache,
+        **chunk_options,
     )
 
 

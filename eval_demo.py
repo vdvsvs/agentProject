@@ -52,18 +52,22 @@ def main() -> int:
             false_matches += bool(paths)
         print(f"{'PASS' if hit else 'FAIL'} | {question} | {paths}")
     print(f"Top-3 source hits: {hits}/12; no-answer false matches: {false_matches}/3")
-    baseline = KnowledgeTools(args.docs)
+    baseline = KnowledgeTools(
+        args.docs, chunk_size=args.chunk_size, chunk_overlap=args.chunk_overlap
+    )
     semantic_hits = baseline_hits = 0
     for question, expected in SEMANTIC_CASES:
         found = expected in [item["path"] for item in tools.search(question, limit=3)]
         original = expected in [item["path"] for item in baseline.search(question, limit=3)]
-        if args.search_mode != "keyword":
+        if args.search_mode in ("vector", "hybrid"):
             failures += not found
         semantic_hits += found
         baseline_hits += original
-        label = "PASS" if found else "BASELINE" if args.search_mode == "keyword" else "FAIL"
+        label = "PASS" if found else "BASELINE" if args.search_mode in ("keyword", "bm25") else "FAIL"
         print(f"{label} | paraphrase: {question} | keyword={original}")
     print(f"Paraphrase source hits: {semantic_hits}/4; keyword baseline: {baseline_hits}/4")
+    if args.search_mode != "keyword":
+        tools.client.close() if hasattr(tools, "client") else None
     return 1 if failures else 0
 
 

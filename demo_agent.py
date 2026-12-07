@@ -8,6 +8,8 @@ from pathlib import Path
 
 from agent_tools import EvidenceTools, execute_tool_call, finish_answer, redact_model_result
 from knowledge_agent import (
+    CHUNK_OVERLAP,
+    CHUNK_SIZE,
     chunk_documents,
     get_model_api_key,
     load_model_config,
@@ -94,13 +96,25 @@ def keywords(query: str) -> list[str]:
 
 
 class KnowledgeTools:
-    def __init__(self, root: Path):
+    def __init__(
+        self,
+        root: Path,
+        *,
+        chunk_size: int = CHUNK_SIZE,
+        chunk_overlap: int = CHUNK_OVERLAP,
+    ):
         if not root.is_dir():
             raise ValueError(f"Document directory does not exist: {root}")
         for path in root.rglob("*.md"):
             if not path.resolve().is_relative_to(root.resolve()):
                 raise ValueError(f"Document escapes authorized directory: {path}")
-        self.chunks = chunk_documents(read_markdown_directory(root))
+        self.chunk_size = chunk_size
+        self.chunk_overlap = chunk_overlap
+        self.chunks = chunk_documents(
+            read_markdown_directory(root),
+            chunk_size=chunk_size,
+            chunk_overlap=chunk_overlap,
+        )
         self.by_id = {
             (str(chunk["path"]), int(chunk["chunk_id"])): chunk
             for chunk in self.chunks
