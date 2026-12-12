@@ -24,7 +24,9 @@ async def main():
             assert {tool.name for tool in catalog.tools} == {"search", "read", "list_documents"}
             assert all(tool.annotations.read_only_hint for tool in catalog.tools)
             listed = await session.call_tool("list_documents", {})
-            assert len(listed.structured_content["documents"]) == 4
+            paths = [item["path"] for item in listed.structured_content["documents"]]
+            expected = [str(path.relative_to(SAMPLE_DIR)) for path in SAMPLE_DIR.rglob("*.md")]
+            assert sorted(paths) == sorted(expected)
             tools = MCPKnowledgeTools(session)
             assert "error" in await tools.read("accounts.md", 3)
             matches = await tools.search("忘记密码")

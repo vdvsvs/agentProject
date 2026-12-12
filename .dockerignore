@@ -5,6 +5,7 @@
 !test_*.py
 !eval_demo.py
 !eval_answers.py
+!eval_retrieval.py
 !evaluation/
 !evaluation/**
 !demo_agent.py

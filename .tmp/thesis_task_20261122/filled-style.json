@@ -1,0 +1,70 @@
+{
+  "input": "C:\\Users\\\u738b\u8363\u6dfb\\Desktop\\1.\u4efb\u52a1\u4e66-\u738b\u8363\u6dfb-\u586b\u5199\u7a3f.docx",
+  "fonts_by_char_count": {
+    "\u5b8b\u4f53": 12319,
+    "\u9ed1\u4f53": 18
+  },
+  "direct_run_formatting_runs": 361,
+  "direct_paragraph_formatting_paragraphs": 361,
+  "heading_like_paragraphs_not_heading_style": [],
+  "examples": {
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 1,
+        "text": "\u90d1\u5dde\u897f\u4e9a\u65af\u5b66\u9662\u6bd5\u4e1a\u8bba\u6587\uff08\u8bbe\u8ba1\uff09\u4efb\u52a1\u4e66",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "text": "\u59d3\u540d",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "\u59d3\u540d",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "text": "\u59d3\u540d",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "text": "\u738b\u8363\u6dfb",
+        "style": "Normal"
+      }
+    ],
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": "\u90d1\u5dde\u897f\u4e9a\u65af\u5b66\u9662\u6bd5\u4e1a\u8bba\u6587",
+        "style": "Normal"
+      },
+      {
+        "para_index": 1,
+        "run_text": "\uff08",
+        "style": "Normal"
+      },
+      {
+        "para_index": 1,
+        "run_text": "\u8bbe\u8ba1\uff09",
+        "style": "Normal"
+      },
+      {
+        "para_index": 1,
+        "run_text": "\u4efb\u52a1\u4e66",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "run_text": "\u59d3\u540d",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

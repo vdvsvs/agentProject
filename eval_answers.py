@@ -18,8 +18,12 @@ EVALUATION_DIR = Path(__file__).with_name("evaluation")
 
 
 def load_cases():
-    cases = json.loads((EVALUATION_DIR / "cases.json").read_text(encoding="utf-8"))
-    tools = KnowledgeTools(EVALUATION_DIR / "docs")
+    return _load_cases(EVALUATION_DIR)
+
+
+def _load_cases(directory):
+    cases = json.loads((directory / "cases.json").read_text(encoding="utf-8"))
+    tools = KnowledgeTools(directory / "docs")
     if len({case["id"] for case in cases}) != len(cases):
         raise ValueError("Duplicate evaluation case IDs")
     for case in cases:

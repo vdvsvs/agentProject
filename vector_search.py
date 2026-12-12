@@ -3,9 +3,10 @@
 import argparse
 import hashlib
 from pathlib import Path
+from time import perf_counter
 from urllib.request import urlopen
 
-from demo_agent import KnowledgeTools
+from demo_agent import KnowledgeTools, _record_retrieval_stage
 
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 CACHE_DIR = Path(__file__).with_name(".knowledge_cache")
@@ -131,18 +132,27 @@ class VectorKnowledgeTools(KnowledgeTools):
         if stale:
             self.collection.delete(ids=sorted(stale))
 
-    def search(self, query: str, limit: int = 5) -> list[dict]:
+    def _search(self, query: str, limit: int = 5, *, trace=None) -> list[dict]:
+        started = perf_counter()
         if not query.strip() or not self.chunks or limit <= 0:
+            _record_retrieval_stage(trace, "vector", started, [], min_similarity=self.min_similarity,
+                                    queried_windows=0, window_queries=0, filtered_windows=0)
             return []
         candidates = min(len(self.chunks), max(limit, 20) if self.mode == "hybrid" else limit)
         vector = next(iter(self.encoder.query_embed(query)))
+        _record_retrieval_stage(trace, "embedding", started, [])
+        started = perf_counter()
         # Multiple windows can belong to one source. Widen until enough distinct
         # chunks are available, rather than letting one long chunk fill Top-N.
-        count = min(len(self.vector_chunks), candidates)
+        # All source chunks require all windows, so skip repeated widening.
+        count = (len(self.vector_chunks) if candidates == len(self.chunks)
+                 else min(len(self.vector_chunks), candidates))
+        window_queries = 0
         while True:
             result = self.collection.query(
                 query_embeddings=[vector.tolist()], n_results=count, include=["distances"]
             )
+            window_queries += 1
             distinct = {(self.vector_chunks[key]["path"], self.vector_chunks[key]["chunk_id"])
                         for key in result["ids"][0]}
             if len(distinct) >= candidates or count == len(self.vector_chunks):
@@ -163,18 +173,30 @@ class VectorKnowledgeTools(KnowledgeTools):
                     "score": round(similarity, 6), "preview": str(chunk["content"])[:120],
                 })
         semantic = semantic[:candidates]
+        if trace is not None:
+            _record_retrieval_stage(
+                trace, "vector", started, semantic, min_similarity=self.min_similarity,
+                candidate_limit=candidates, queried_windows=count, window_queries=window_queries,
+                filtered_windows=sum(1 - distance < self.min_similarity for distance in result["distances"][0]),
+                best_similarity=round(1 - result["distances"][0][0], 6),
+            )
         if self.mode == "vector":
             return semantic[:limit]
+        lexical = super()._search(query, limit=candidates, trace=trace)
+        started = perf_counter()
+        rank_constant = 60
         scores, items = {}, {}
-        for ranking in (super().search(query, limit=candidates), semantic):
+        for ranking in (lexical, semantic):
             for rank, item in enumerate(ranking, 1):
                 key = (item["path"], item["chunk_id"])
                 items[key] = item
-                scores[key] = scores.get(key, 0) + 1 / (60 + rank)
-        return [
+                scores[key] = scores.get(key, 0) + 1 / (rank_constant + rank)
+        results = [
             {**items[key], "score": round(scores[key], 6)}
             for key in sorted(scores, key=scores.get, reverse=True)[:limit]
         ]
+        _record_retrieval_stage(trace, "rrf", started, results, rank_constant=rank_constant)
+        return results
 
 
 def add_retrieval_arguments(parser):

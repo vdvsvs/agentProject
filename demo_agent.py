@@ -5,6 +5,7 @@ import json
 import re
 import sys
 from pathlib import Path
+from time import perf_counter
 
 from agent_tools import EvidenceTools, execute_tool_call, finish_answer, redact_model_result
 from knowledge_agent import (
@@ -93,6 +94,18 @@ def keywords(query: str) -> list[str]:
     return sorted(terms)
 
 
+def _record_retrieval_stage(trace, stage, started, results, **details):
+    if trace is not None:
+        trace.append({
+            "stage": stage, "elapsed_ms": round((perf_counter() - started) * 1000, 3),
+            "candidates": [
+                {"rank": rank, **{key: item[key] for key in ("path", "chunk_id", "score")}}
+                for rank, item in enumerate(results, 1)
+            ],
+            **details,
+        })
+
+
 class KnowledgeTools:
     def __init__(self, root: Path):
         if not root.is_dir():
@@ -107,10 +120,13 @@ class KnowledgeTools:
         }
 
     def search(self, query: str, limit: int = 5) -> list[dict]:
-        if not query.strip():
-            return []
-        found = search_documents(self.chunks, keywords(query), limit=limit, min_score=2)
-        return [
+        return self._search(query, limit)
+
+    def _search(self, query: str, limit: int = 5, *, trace=None) -> list[dict]:
+        started = perf_counter()
+        found = (search_documents(self.chunks, keywords(query), limit=limit, min_score=2)
+                 if query.strip() else [])
+        results = [
             {
                 "path": chunk["path"],
                 "chunk_id": chunk["chunk_id"],
@@ -119,6 +135,8 @@ class KnowledgeTools:
             }
             for chunk in found
         ]
+        _record_retrieval_stage(trace, "keyword", started, results)
+        return results
 
     def read(self, path: str, chunk_id: int) -> dict:
         chunk = self.by_id.get((path, chunk_id))

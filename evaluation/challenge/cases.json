@@ -1,0 +1,152 @@
+[
+  {
+    "id": "challenge_full_backup_retention", "category": "similar_policies",
+    "question": "数据库全量备份文件可以留存多久？",
+    "expected_sources": [["backup.md", 1]], "required": [], "forbidden": [],
+    "reference": "全量备份保留 30 天。"
+  },
+  {
+    "id": "challenge_incremental_frequency", "category": "paraphrase",
+    "question": "数据库增量备份隔几个小时做一次？",
+    "expected_sources": [["backup.md", 2]], "required": [], "forbidden": [],
+    "reference": "每四小时执行一次增量备份。"
+  },
+  {
+    "id": "challenge_restore_drill", "category": "fact",
+    "question": "多久要做一次灾难恢复演练？",
+    "expected_sources": [["backup.md", 3]], "required": [], "forbidden": [],
+    "reference": "每季度一次。"
+  },
+  {
+    "id": "challenge_production_approval", "category": "paraphrase",
+    "question": "生产版本上线之前，需要哪些负责人同意？",
+    "expected_sources": [["release.md", 1]], "required": [], "forbidden": [],
+    "reference": "测试负责人和运维负责人共同批准。"
+  },
+  {
+    "id": "challenge_test_release", "category": "similar_policies",
+    "question": "测试环境的发布可以在什么时间进行？",
+    "expected_sources": [["release.md", 2]], "required": [], "forbidden": [],
+    "reference": "工作日 09:00 至 18:00。"
+  },
+  {
+    "id": "challenge_rollback", "category": "paraphrase",
+    "question": "线上服务发布后连续 5 分钟错误率超过 2%，应该怎么做？",
+    "expected_sources": [["release.md", 3]], "required": [], "forbidden": [],
+    "reference": "回滚到上一个稳定版本。"
+  },
+  {
+    "id": "challenge_offline_training", "category": "paraphrase",
+    "question": "到现场听课一天的补贴是多少钱？",
+    "expected_sources": [["training.md", 1]], "required": [], "forbidden": [],
+    "reference": "线下培训每天补助 80 元。"
+  },
+  {
+    "id": "challenge_online_training", "category": "paraphrase",
+    "question": "远程上课能领取培训补助吗？",
+    "expected_sources": [["training.md", 2]], "required": [], "forbidden": [],
+    "reference": "线上培训不发放补助。"
+  },
+  {
+    "id": "challenge_training_report", "category": "fact",
+    "question": "培训结束后，学习报告最迟什么时候交？",
+    "expected_sources": [["training.md", 3]], "required": [], "forbidden": [],
+    "reference": "结业后 5 个工作日内。"
+  },
+  {
+    "id": "challenge_visitor_booking", "category": "paraphrase",
+    "question": "外单位人员来访应该提前多久预约？",
+    "expected_sources": [["visitors.md", 1]], "required": [], "forbidden": [],
+    "reference": "提前 2 个工作日。"
+  },
+  {
+    "id": "challenge_visitor_lab", "category": "multiple_facts",
+    "question": "外部来客进实验区要佩戴什么证件，是否需要陪同？",
+    "expected_sources": [["visitors.md", 2]], "required": [], "forbidden": [],
+    "reference": "佩戴黄色访客证，并全程陪同。"
+  },
+  {
+    "id": "challenge_visitor_return", "category": "paraphrase",
+    "question": "离开前访客证交给谁？",
+    "expected_sources": [["visitors.md", 3]], "required": [], "forbidden": [],
+    "reference": "离场时归还前台。"
+  },
+  {
+    "id": "challenge_p1_timing", "category": "similar_policies",
+    "question": "一级故障要多久响应，多久提供临时恢复方案？",
+    "expected_sources": [["service.md", 1]], "required": [], "forbidden": [],
+    "reference": "10 分钟内响应，1 小时内提供临时恢复方案。"
+  },
+  {
+    "id": "challenge_p2_timing", "category": "similar_policies",
+    "question": "P2 故障多久响应和恢复？",
+    "expected_sources": [["service.md", 2]], "required": [], "forbidden": [],
+    "reference": "30 分钟内响应，4 小时内恢复服务。"
+  },
+  {
+    "id": "challenge_incident_review", "category": "paraphrase",
+    "question": "故障处理完以后，复盘报告要在什么时候提交？",
+    "expected_sources": [["service.md", 3]], "required": [], "forbidden": [],
+    "reference": "故障恢复后 2 个工作日内。"
+  },
+  {
+    "id": "challenge_small_purchase", "category": "similar_policies",
+    "question": "采购 4500 元的仪器需要谁批准？",
+    "expected_sources": [["procurement.md", 1]], "required": [], "forbidden": [],
+    "reference": "部门负责人批准。"
+  },
+  {
+    "id": "challenge_large_purchase", "category": "similar_policies",
+    "question": "采购金额超过 5000 元时，审批人有哪些？",
+    "expected_sources": [["procurement.md", 2]], "required": [], "forbidden": [],
+    "reference": "先部门负责人批准，再由财务负责人加签。"
+  },
+  {
+    "id": "challenge_purchase_acceptance", "category": "fact",
+    "question": "采购到货后由谁验收？",
+    "expected_sources": [["procurement.md", 3]], "required": [], "forbidden": [],
+    "reference": "由申请人验收。"
+  },
+  {
+    "id": "challenge_backup_comparison", "category": "multiple_excerpts",
+    "question": "数据库全量备份和增量备份分别保存多少天？",
+    "expected_sources": [["backup.md", 1], ["backup.md", 2]], "required": [], "forbidden": [],
+    "reference": "全量备份 30 天，增量备份 7 天。"
+  },
+  {
+    "id": "challenge_training_comparison", "category": "multiple_excerpts",
+    "question": "线下培训和线上培训的补助标准分别是什么？",
+    "expected_sources": [["training.md", 1], ["training.md", 2]], "required": [], "forbidden": [],
+    "reference": "线下每天 80 元，线上不发放补助。"
+  },
+  {
+    "id": "challenge_visitor_penalty", "category": "insufficient_evidence",
+    "question": "访客证遗失后罚款金额是多少？",
+    "expected_sources": [["visitors.md", 3]], "required": [], "forbidden": [],
+    "reference": "资料未规定罚款金额，需要命中相关制度以核对缺口。"
+  },
+  {
+    "id": "challenge_no_penguin", "category": "no_answer",
+    "question": "南极企鹅的日粮配方是什么？",
+    "expected_sources": [], "required": [], "forbidden": [],
+    "reference": "资料不涉及动物饲养。"
+  },
+  {
+    "id": "challenge_no_submarine", "category": "no_answer",
+    "question": "木卫二潜水器的燃料配比是多少？",
+    "expected_sources": [], "required": [], "forbidden": [],
+    "reference": "资料不涉及航天潜水器。"
+  },
+  {
+    "id": "challenge_no_pension", "category": "no_answer",
+    "question": "退休养老金的计发公式是什么？",
+    "expected_sources": [], "required": [], "forbidden": [],
+    "reference": "资料不涉及养老金。"
+  },
+  {
+    "id": "challenge_no_parental_leave", "category": "no_answer",
+    "question": "陪产假可以休多少天？",
+    "expected_sources": [], "required": [], "forbidden": [],
+    "reference": "资料不涉及陪产假。"
+  }
+]

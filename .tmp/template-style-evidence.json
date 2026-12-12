@@ -1,0 +1,70 @@
+{
+  "input": "C:\\Users\\\u738b\u8363\u6dfb\\Desktop\\\u8bfe\u9898\u7533\u62a5\u8868-2023140034731-\u738b\u8363\u6dfb.docx",
+  "fonts_by_char_count": {
+    "\u5b8b\u4f53": 4737,
+    "\u9ed1\u4f53": 21
+  },
+  "direct_run_formatting_runs": 162,
+  "direct_paragraph_formatting_paragraphs": 122,
+  "heading_like_paragraphs_not_heading_style": [],
+  "examples": {
+    "direct_run_formatting": [
+      {
+        "para_index": 1,
+        "run_text": " ",
+        "style": "Normal"
+      },
+      {
+        "para_index": 1,
+        "run_text": "\u90d1\u5dde\u897f\u4e9a\u65af\u5b66\u9662\u6bd5\u4e1a\u8bba\u6587\uff08\u8bbe\u8ba1\uff09\u8bfe\u9898\u7533\u62a5\u8868",
+        "style": "Normal"
+      },
+      {
+        "para_index": 3,
+        "run_text": "\u8bfe\u9898\u540d\u79f0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "run_text": "\u57fa\u4e8eFlask\u7684\u5546",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "run_text": "\u54c1",
+        "style": "Normal"
+      }
+    ],
+    "direct_paragraph_formatting": [
+      {
+        "para_index": 3,
+        "text": "\u8bfe\u9898\u540d\u79f0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 4,
+        "text": "\u57fa\u4e8eFlask\u7684\u5546\u54c1\u8d2d\u7269\u7cfb\u7edf\u7684\u8bbe\u8ba1\u4e0e\u5b9e\u73b0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 5,
+        "text": "\u57fa\u4e8eFlask\u7684\u5546\u54c1\u8d2d\u7269\u7cfb\u7edf\u7684\u8bbe\u8ba1\u4e0e\u5b9e\u73b0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 6,
+        "text": "\u57fa\u4e8eFlask\u7684\u5546\u54c1\u8d2d\u7269\u7cfb\u7edf\u7684\u8bbe\u8ba1\u4e0e\u5b9e\u73b0",
+        "style": "Normal"
+      },
+      {
+        "para_index": 7,
+        "text": "\u8bfe\u9898\u6765\u6e90",
+        "style": "Normal"
+      }
+    ]
+  },
+  "notes": [
+    "Direct formatting is not always wrong, but it often causes inconsistent output when templates change.",
+    "Heading-like paragraphs not using Heading styles can break TOC and accessibility."
+  ]
+}

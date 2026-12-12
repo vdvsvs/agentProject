@@ -23,9 +23,11 @@ FROM runtime AS test
 USER root
 COPY requirements-dev.lock .
 RUN pip install --no-cache-dir --require-hashes --only-binary=:all: -r requirements-dev.lock
-COPY test_*.py eval_demo.py eval_answers.py ./
+COPY test_*.py eval_demo.py eval_answers.py eval_retrieval.py ./
 COPY evaluation/ evaluation/
 USER app
-RUN python -m pytest -q -p no:cacheprovider && python eval_answers.py --output /tmp/evaluation.json
+RUN python -m pytest -q -p no:cacheprovider \
+    && python eval_answers.py --output /tmp/evaluation.json \
+    && python eval_retrieval.py --repeats 1 --warmup 0 --output /tmp/retrieval.json
 
 FROM runtime AS production
