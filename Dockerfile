@@ -11,7 +11,7 @@ RUN pip install --no-cache-dir --require-hashes --only-binary=:all: -r requireme
 RUN useradd --uid 10001 --create-home app \
     && mkdir /data \
     && chown app:app /data
-COPY demo_agent.py knowledge_agent.py model_config.json web_server.py web_access.py agent_tools.py graph_agent.py vector_search.py mcp_server.py mcp_client.py ./
+COPY demo_agent.py knowledge_agent.py chunking.py model_config.json web_server.py web_access.py agent_tools.py graph_agent.py vector_search.py bm25_search.py mcp_server.py mcp_client.py ./
 COPY web/ web/
 COPY sample_docs/ sample_docs/
 

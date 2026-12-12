@@ -23,6 +23,7 @@ python evaluation/prepare_review.py output/evaluation/hybrid-remote.json --outpu
 
 离线结果是原始问法的一次检索，远端结果是 Agent 可以改写查询后的完整回答。远端模式的通过数依据答案检查计算，原始检索缺口仍保留在 `retrieval_ok` 字段中，两者不能混为一个指标。
 
+
 ## 检索排名与诊断
 
 运行 `python eval_retrieval.py --compare`，可用相同资料、问题、Top-K 和相似度阈值比较关键词、向量与混合检索。该命令复用实际检索流程，不调用远端模型；需先下载嵌入模型。默认每题预热一次、测量三次，启动耗时单独记录；没有嵌入模型时明确失败，不跳过对应模式。原有 `eval_answers.py` 的报告与回答检查保持原有用途。
@@ -61,6 +62,29 @@ python .\eval_retrieval.py --search-mode hybrid --suite challenge
 默认 `--suite regression` 仍运行原 24 题，`eval_answers.py` 继续使用原资料和回答检查。新 25 题中关键词为 24/25，漏掉“到现场听课一天的补贴是多少钱？”对应的 `training.md | chunk 1`；向量、混合均为 25/25，无答案误命中均为 0。因此三模式 `--compare` 返回 1，报告完整保留；单独混合模式通过，不降低失败门槛。
 
 需要取齐全部来源时，向量检索直接读取全部窗口，省去重复扩窗。两套资料 Windows 改前改后的候选身份、顺序和分数逐次一致；原 24 题混合模式的 60 次有证据测量从每次 2 次索引查询降至 1 次。RRF 并列时优先向量的实验在两套题上均出现排名回退，已撤回。最终结果、跨平台浮点差异和失败报告指纹见 [本轮优化与实验记录](RETRIEVAL_OPTIMIZATION_20261018.md)。
+=======
+
+## 原文区间检索基准（14 题）
+
+`retrieval_cases.json` 是另一组新编检索题，使用 `path + 原文字符 start/end` 作为 gold 标注；位置按 Python 字符索引，`end` 为 inclusive。它不会把固定的 `chunk_id` 写进标注，因此可在 500/50、800/80、1000/0 等切片设置之间复用。包含 11 道有依据查询、3 道无答案查询，以及多片段、同文档范围、冲突规则、资料不足和长文档尾部。
+
+运行时不调用远端 LLM：
+
+```powershell
+python eval_retrieval.py --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
+python eval_retrieval.py --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
+python eval_retrieval.py --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
+
+# 对比分块参数时，保持检索方式、问题集和 Top-K 一致
+python eval_retrieval.py --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
+python eval_retrieval.py --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
+```
+
+报告记录语料/题集 SHA-256、分块设置、索引构建时间、平均查询延迟、Precision@5、Recall@5、MRR 和无答案误检率。Precision@5、Recall@5 与 MRR 均只在有答案查询上计算；无答案误检率单独在无答案查询上计算，定义为检索器返回至少一个候选的比例。候选片段需与 gold span 位于同一路径，且重叠区间占较短区间至少 50%，才算相关。
+
+这 14 道题的问法为本轮新编，但语料来自项目已有的虚构评测资料，部分语料早已参与系统迭代。它适合验证实现和参数变化，不应被描述成独立外部语料上的泛化成绩。论文最终对照还应增加未参与调参的文档与查询，并在四种检索方法上使用完全相同的语料、分块、Top-K 和标注。
+>>>>>>> 62d770ce85f0cf226365f08b29155879e07111f2
 
 ## 自动检查与人工验收
 
