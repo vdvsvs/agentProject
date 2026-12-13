@@ -49,15 +49,15 @@ python web_server.py --search-mode hybrid
 同一语料、同一分块配置、同一 Top-K 下分别运行四种检索方法：
 
 ```powershell
-python eval_retrieval.py --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
-python eval_retrieval.py --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
-python eval_retrieval.py --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
-python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
+python eval_retrieval.py --suite spans --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
+python eval_retrieval.py --suite spans --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
+python eval_retrieval.py --suite spans --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
 
 # 单独比较不同分块配置，四种检索方式均使用相同配置
-python eval_retrieval.py --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
-python eval_retrieval.py --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
-python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 100 --output output/evaluation/hybrid-1000-100.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 1000 --chunk-overlap 100 --output output/evaluation/hybrid-1000-100.json
 ```
 
 报告写入被 Git 忽略的 `output/evaluation/`，记录语料和题集 SHA-256、参数、索引构建时间、查询延迟、Precision@5、Recall@5、MRR 和无答案误检率。切片参数是实验变量而非预设最优值；论文中应报告实际跑出的结果。为了形成严格的独立测试，最终还应另留未参与开发调参的语料和问题，并对每种方法使用完全相同的测试范围。

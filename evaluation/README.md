@@ -26,7 +26,7 @@ python evaluation/prepare_review.py output/evaluation/hybrid-remote.json --outpu
 
 ## 检索排名与诊断
 
-运行 `python eval_retrieval.py --compare`，可用相同资料、问题、Top-K 和相似度阈值比较关键词、向量与混合检索。该命令复用实际检索流程，不调用远端模型；需先下载嵌入模型。默认每题预热一次、测量三次，启动耗时单独记录；没有嵌入模型时明确失败，不跳过对应模式。原有 `eval_answers.py` 的报告与回答检查保持原有用途。
+运行 `python eval_retrieval.py --compare`，可用相同资料、问题、Top-K 和相似度阈值比较关键词、BM25、向量与混合检索。该命令复用实际检索流程，不调用远端模型；向量和混合模式需先下载嵌入模型。默认每题预热一次、测量三次，启动耗时单独记录；没有嵌入模型时明确失败，不跳过对应模式。原有 `eval_answers.py` 的报告与回答检查保持原有用途。
 
 指标按精确的 `(path, chunk_id)` 判断，所有预期片段按二元相关性处理：
 
@@ -62,29 +62,32 @@ python .\eval_retrieval.py --search-mode hybrid --suite challenge
 默认 `--suite regression` 仍运行原 24 题，`eval_answers.py` 继续使用原资料和回答检查。新 25 题中关键词为 24/25，漏掉“到现场听课一天的补贴是多少钱？”对应的 `training.md | chunk 1`；向量、混合均为 25/25，无答案误命中均为 0。因此三模式 `--compare` 返回 1，报告完整保留；单独混合模式通过，不降低失败门槛。
 
 需要取齐全部来源时，向量检索直接读取全部窗口，省去重复扩窗。两套资料 Windows 改前改后的候选身份、顺序和分数逐次一致；原 24 题混合模式的 60 次有证据测量从每次 2 次索引查询降至 1 次。RRF 并列时优先向量的实验在两套题上均出现排名回退，已撤回。最终结果、跨平台浮点差异和失败报告指纹见 [本轮优化与实验记录](RETRIEVAL_OPTIMIZATION_20261018.md)。
-=======
-
 ## 原文区间检索基准（14 题）
 
-`retrieval_cases.json` 是另一组新编检索题，使用 `path + 原文字符 start/end` 作为 gold 标注；位置按 Python 字符索引，`end` 为 inclusive。它不会把固定的 `chunk_id` 写进标注，因此可在 500/50、800/80、1000/0 等切片设置之间复用。包含 11 道有依据查询、3 道无答案查询，以及多片段、同文档范围、冲突规则、资料不足和长文档尾部。
+使用 `--suite spans` 运行 `retrieval_cases.json`。该题集用 `path + 原文字符 start/end` 标注，位置按 Python 字符索引且 `end` 为 inclusive，不绑定固定 `chunk_id`，可在 500/50、800/80、1000/0 等切片设置间复用。题集包含 11 道有依据查询、3 道无答案查询，以及多片段、同文档范围、冲突规则、资料不足和长文档尾部。
 
 运行时不调用远端 LLM：
 
 ```powershell
-python eval_retrieval.py --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
-python eval_retrieval.py --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
-python eval_retrieval.py --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
-python eval_retrieval.py --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
+python eval_retrieval.py --suite spans --search-mode keyword --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/keyword-1000-0.json
+python eval_retrieval.py --suite spans --search-mode bm25 --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/bm25-1000-0.json
+python eval_retrieval.py --suite spans --search-mode vector --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/vector-1000-0.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 1000 --chunk-overlap 0 --output output/evaluation/hybrid-1000-0.json
 
 # 对比分块参数时，保持检索方式、问题集和 Top-K 一致
-python eval_retrieval.py --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
-python eval_retrieval.py --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 500 --chunk-overlap 50 --output output/evaluation/hybrid-500-50.json
+python eval_retrieval.py --suite spans --search-mode hybrid --chunk-size 800 --chunk-overlap 80 --output output/evaluation/hybrid-800-80.json
 ```
 
 报告记录语料/题集 SHA-256、分块设置、索引构建时间、平均查询延迟、Precision@5、Recall@5、MRR 和无答案误检率。Precision@5、Recall@5 与 MRR 均只在有答案查询上计算；无答案误检率单独在无答案查询上计算，定义为检索器返回至少一个候选的比例。候选片段需与 gold span 位于同一路径，且重叠区间占较短区间至少 50%，才算相关。
 
 这 14 道题的问法为本轮新编，但语料来自项目已有的虚构评测资料，部分语料早已参与系统迭代。它适合验证实现和参数变化，不应被描述成独立外部语料上的泛化成绩。论文最终对照还应增加未参与调参的文档与查询，并在四种检索方法上使用完全相同的语料、分块、Top-K 和标注。
->>>>>>> 62d770ce85f0cf226365f08b29155879e07111f2
+
+BM25 在 2026-12-12 按严格拒答优先的决策加入最低分门槛：11 个切片的基准使用 8.0 分，其他规模按最大可能 IDF（词项只出现在一个切片中）的比例缩放，即 `8 * log(1 + (N - 0.5)/1.5) / log(8)`，其中 N 是切片数。该缩放避免把基准绝对分数直接套到小语料；分数用未经四舍五入的值比较。校准时，三道无答案题最高候选分数为 7.758297，11 道有答案题的最低 gold 匹配分数为 8.009893；因此本轮 14 题目标集在保留所有已标注答案片段的同时，拒绝 `no_equity`、`no_catering`、`no_wifi` 全部候选。该结果适用于这组虚构回归资料，不是通用 BM25 分数标准。
+
+重跑后该 14 题 BM25 为 P@5=0.236364、Recall@5=1.0、MRR=0.954545、无答案误检率 0/3；门槛前相同排名指标不变，无答案误检率为 3/3。作为权衡，原 24 题回归由 24/24 降至 23/24：`long_document_tail` 的正确候选分数为 5.187733，被门槛拒绝；Recall@5 从 1.0 降至 0.95，MRR 从 0.975 降至 0.925，四道无答案题的 12 次重复测量误命中仍为 0。继续使用 BM25 时需将该误拒作为已知限制；阈值仍应在新的独立语料与查询集上复核，不能据此宣称通用准确性。
+
+补充 challenge 回归从 25/25 降至 16/25，Recall@5 从 1.0 降至 0.595238，无答案误命中仍为 0/4。该明显召回代价和全部失败题、环境与报告见 [本轮严格拒答记录](BM25_ABSTENTION_20261212.md)。
 
 ## 自动检查与人工验收
 

@@ -2,20 +2,26 @@
 
 按提交记录维护：每次代码或文档变更提交时，在此补一条，说明做了什么、影响哪里、如何验证。完整差异和提交时间以 `git log` 为准；不补写没有依据的历史。
 
-<<<<<<< HEAD
-## 2026-11-11
+## 2026-12-13
 
-- 扩充桌面搜索样例（本轮工作区变更）：在 `sample_docs/` 增加 16 份虚构中文制度，知识库共 20 份文档、88 个片段；涵盖适用范围、跨文件比较、时间条件、资料不足与两份无版本优先关系的门禁通知。根目录 `SEARCH_TRIALS.md` 提供 28 题及参考来源，不进入索引；MCP 文档列表测试由固定数量改为核对实际完整路径，同步说明与代码索引。已重启桌面混合检索服务，真实 HTTP 检索 26/28 覆盖要求，保留宽带题未齐两来源、氧气配额题误命中两项差距。验证：60 项测试、来源字符位置、HTTP 冒烟、原关键词基线、原 24 题片段和排名检查、JS 语法与代码长度通过；完整入口因本机缺少 `hf-xet` 未通过依赖检查，后续检查单独补跑。未改变排序、阈值或依赖，未调用远端模型。
-- 增加 Windows 桌面快捷启动（本轮工作区变更）：桌面“企业知识库问答”链接调用 `scripts/launch_desktop.py`，后台启动本机 8001 端口的混合检索服务，等待就绪后打开浏览器；已运行时复用服务，启动失败显示错误与日志位置。沿用默认虚构样例、现有模型缓存和远端许可；同步说明与代码索引。验证：Python 编译、实际快捷方式启动、现有 HTTP 冒烟检查及重复启动不创建第二个进程的检查通过；未请求远端模型。
+- 修复本机默认 `python` 环境的 ONNX Runtime 安装损坏：`onnxruntime==1.31.0` 的 dist-info 元数据仍存在，但包目录缺少 `__init__.py`、`capi` 和运行时二进制，Python 因而将其加载为不完整的 namespace package，FastEmbed 在读取 `ort.SessionOptions` 时失败。仅在默认解释器 `C:\Users\王荣添\AppData\Local\Programs\Python\Python311\python.exe` 执行 `python -m pip install --force-reinstall --no-deps --no-cache-dir onnxruntime==1.31.0`，未修改 `E:\agentProject-thesis-ort-venv` 或其他依赖；安装过程提示一个既有的 `mammoth-1.13.0.dist-info` 元数据警告，但 `pip check` 仍无 broken requirements。
+- 验证：默认环境的 `onnxruntime` 重新从 `__init__.py` 加载，版本 1.31.0，`SessionOptions` 和 CPU/Azure providers 可用；使用现有 `.knowledge_cache/models` 成功初始化 `fastembed.TextEmbedding`。以临时 Chroma 索引完成 sample_docs 的 Vector（88 chunks，3 个结果）和 Hybrid（88 chunks，3 个结果）真实检索 smoke；全量 `python -m pytest -q` 为 77 passed，Vector/Hybrid 回归报告分别为 `output/evaluation/ort-repair-vector-20261213.json` 与 `output/evaluation/ort-repair-hybrid-20261213.json`：24 题、Recall@5=1.0、完整证据率=1、无答案误命中率=0；Vector MRR@5=0.9、nDCG@5=0.926186、p50/p95=8.697/11.124 ms；Hybrid MRR@5=0.975、nDCG@5=0.981546、p50/p95=8.628/11.822 ms。指标来自已参与开发的虚构回归资料，不代表生产或外部泛化准确率；未调用远端模型、未提交/推送/部署。
 
 ## 2026-12-06
 
-- 面向毕业设计补充检索与切片实验（独立分支 `thesis/hybrid-retrieval-experiments`）：将切片逻辑抽为 `chunking.py`，提供 `chunk_size` / `chunk_overlap` 参数；默认 1000/0 仍保持原固定宽度结果，自定义配置优先选择句末边界并保留原文 inclusive 字符区间。CLI、网页、MCP 和向量索引共用参数；不同分块配置使用独立 Chroma 集合。
+- 面向毕业设计补充检索与切片实验（原独立分支，现已合入 main）：将切片逻辑抽为 `chunking.py`，提供 `chunk_size` / `chunk_overlap` 参数；默认 1000/0 仍保持原固定宽度结果，自定义配置优先选择句末边界并保留原文 inclusive 字符区间。CLI、网页、MCP 和向量索引共用参数；不同分块配置使用独立 Chroma 集合。
 - 增加独立 Okapi BM25 模式（中文重叠双字分词、保留词频、k1=1.5、b=0.75），通过共用检索入口供 CLI/网页/MCP 与评测调用；原有 Keyword+Vector RRF 混合算法未改变。同步处理 BM25 无 Chroma 客户端时的资源关闭。
 - 新增 `evaluation/retrieval_cases.json` 的 14 道原文区间标注查询和 `eval_retrieval.py`，gold 标签使用 path、inclusive 字符范围和逐字原文摘录校验，可跨分块配置复用。报告 P@5、Recall@5、MRR、无答案误检率、查询延迟和索引构建时间。同步 README、项目现状、代码索引、Docker 文件白名单及回归检查。
 - 验证：GitHub Actions 的 Windows 与 Ubuntu Python 3.11 各 57 项 pytest 通过；pip check、JavaScript 语法与差异检查通过；Docker 测试镜像构建、Compose 启动和容器 smoke 通过。关键词评测 12/12、无答案误匹配 0/3；原有 24 题回答检查 24/24（仍需人工签字）。新 14 题回归基准（Linux 本轮）：关键词 P@5 0.236364、Recall@5 1.0、MRR 1.0、无答案误检率 0.333333；BM25 P@5 0.236364、Recall@5 1.0、MRR 0.954545、无答案误检率 1.0。该语料为项目虚构资料，已参与早期迭代；这些数字是当前实现的回归测量，不代表外部业务泛化成绩。BM25 未校准拒答阈值，因此不应仅凭召回结果替换默认关键词模式。
 - 本轮 CI 没有下载本地 BGE 模型，因此尚未在这组 14 题上生成 Vector/Hybrid 指标；需在模型缓存可用的本机上使用同一数据、分块和 Top-K 运行四种方法。表格和代码块也未做专门的 Markdown 结构切分。代码仅提交到实验分支，未合并 `main`。
->>>>>>> 62d770ce85f0cf226365f08b29155879e07111f2
+
+## 2026-12-12
+
+- 修复 main 合并后遗留的冲突标记与验证入口：按 `3364a0b` 保留独立 BM25、可配置切片及 14 题原文区间基准，按 `6178f87` 保留 24/25 题重复测量和检索阶段诊断；`eval_retrieval.py --suite spans` 与原有 `regression`/`challenge` suite 共存，验证入口覆盖离线关键词和 BM25，并为 BM25 增加统一阶段诊断记录。清理冲突文档并将过期架构描述改为当前实现。验证：pytest 73 项通过；`scripts/verify.py` 全程通过（含 pip check、关键词评测、BM25 14 题 span 基准、JS 语法和 diff 检查）；默认关键词 24 题 Recall@5=1、MRR=0.975、无答案误命中率 0；BM25 span Recall@5=1、MRR=0.954545、P@5=0.236364，但无答案误命中率为 1.0（3/3），按基线诊断记录而不作为通过门槛。HTTP 启动 smoke 通过，无远端模型调用。尝试本地 Vector/Hybrid 时，当前 Python 环境的 `onnxruntime` 缺少 `SessionOptions`，FastEmbed 初始化失败；未修改环境或下载模型，故未取得本轮 Vector/Hybrid 指标。
+
+- 后续复查：默认 `python` 中的 `onnxruntime` 是缺少 `__init__.py` 的不完整 namespace package，导致 `SessionOptions` 不存在；使用现成的 `E:\agentProject-thesis-ort-venv` 只读运行，在禁网与临时目录下以缓存 BGE 模型完成真实 Vector 和 Hybrid Chroma 建索引/查询 smoke，两者均将账号口令问题排首位。该 smoke 不构成 14 题向量/混合评测；BM25 三道无答案题的具体误命中与需要产品决策的拒答阈值见检索评测说明；BM25 和 Chroma 定向检查 7 项通过。
+- 按严格拒答优先策略校准独立 BM25：在 14 题虚构 span 回归集加入 11 个切片时 8.0 的最低分门槛（其他规模按最大 IDF 比例缩放），新增覆盖 11 道有答案题及 `no_equity`、`no_catering`、`no_wifi` 的回归测试。该集 Recall@5=1.0、无答案误检从 3/3 降为 0/3；原 24 题 BM25 回归从 24/24 降至 23/24，`long_document_tail` 被误拒（Recall@5 1.0→0.95、MRR 0.975→0.925）；challenge 从 25/25 降至 16/25（Recall@5=0.595238）。验证：全量 pytest 75 项通过；三个 suite 均实际运行，后两者因召回损失返回 1，未降低失败门槛。环境与完整权衡见 `evaluation/BM25_ABSTENTION_20261212.md`；数字仅适用于虚构回归资料，历史回归的误拒需进一步独立评估。
+- 复查 BM25 严格拒答边界：在 `test_bm25_search.py` 增加长文档尾部与 challenge 九题的聚焦回归，记录 `long_document_tail` 原始分数低于门槛而 `no_catering` 更高的证据；只读探针表明降低门槛或加入固定资料同义词会破坏三题无答案 0/3，未接受新的评分/查询改写。验证：BM25 相关 pytest 29 项通过；`spans` 仍为 Recall@5=1.0、无答案误命中 0/3，`regression` 为 23/24、Recall@5=0.95，`challenge` 为 16/25、Recall@5=0.595238；两套有答案评测按既定门槛如实返回 1，完整报告见 `output/evaluation/bm25-*-investigation.json` 和 `evaluation/BM25_ABSTENTION_20261212.md`。
 
 ## 2026-10-18
 

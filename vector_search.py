@@ -8,11 +8,8 @@ from urllib.request import urlopen
 
 
 from demo_agent import KnowledgeTools, _record_retrieval_stage
-=======
-from demo_agent import KnowledgeTools
 from knowledge_agent import CHUNK_OVERLAP, CHUNK_SIZE
 from bm25_search import BM25KnowledgeTools
->>>>>>> 62d770ce85f0cf226365f08b29155879e07111f2
 
 MODEL_NAME = "BAAI/bge-small-zh-v1.5"
 CACHE_DIR = Path(__file__).with_name(".knowledge_cache")
@@ -158,9 +155,6 @@ class VectorKnowledgeTools(KnowledgeTools):
         count = (len(self.vector_chunks) if candidates == len(self.chunks)
                  else min(len(self.vector_chunks), candidates))
         window_queries = 0
-=======
-        count = min(len(self.vector_chunks), candidates)
->>>>>>> 62d770ce85f0cf226365f08b29155879e07111f2
         while True:
             result = self.collection.query(
                 query_embeddings=[vector.tolist()], n_results=count, include=["distances"]

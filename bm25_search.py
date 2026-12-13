@@ -4,9 +4,13 @@ import re
 from collections import Counter
 from math import log
 from pathlib import Path
+from time import perf_counter
 
-from demo_agent import KnowledgeTools
+from demo_agent import KnowledgeTools, _record_retrieval_stage
 from knowledge_agent import CHUNK_OVERLAP, CHUNK_SIZE
+
+MIN_BM25_SCORE = 8.0
+CALIBRATION_CHUNK_COUNT = 11
 
 
 def tokenize(text):
@@ -69,13 +73,22 @@ class BM25KnowledgeTools(KnowledgeTools):
             for term, frequency in self.document_frequencies.items()
         }
 
-    def search(self, query: str, limit: int = 5) -> list[dict]:
+    def _search(self, query: str, limit: int = 5, *, trace=None) -> list[dict]:
+        started = perf_counter()
         if not query.strip() or limit <= 0 or not self.chunks:
+            _record_retrieval_stage(trace, "bm25", started, [])
             return []
         query_terms = set(tokenize(query))
         if not query_terms:
+            _record_retrieval_stage(trace, "bm25", started, [])
             return []
 
+        # Scale the calibrated floor by the maximum possible IDF (df=1), so
+        # a small corpus is not penalized merely for its lower BM25 score scale.
+        minimum_score = MIN_BM25_SCORE * (
+            log(1 + (self.document_count - 0.5) / 1.5)
+            / log(1 + (CALIBRATION_CHUNK_COUNT - 0.5) / 1.5)
+        )
         ranked = []
         for index, frequencies in enumerate(self.term_frequencies):
             length = sum(frequencies.values())
@@ -93,7 +106,7 @@ class BM25KnowledgeTools(KnowledgeTools):
                     inverse * term_frequency * (self.k1 + 1)
                     / (term_frequency + normalization)
                 )
-            if score <= 0:
+            if score < minimum_score:
                 continue
             chunk = self.chunks[index]
             ranked.append({
@@ -108,4 +121,8 @@ class BM25KnowledgeTools(KnowledgeTools):
                 -item["score"], str(item["path"]), int(item["chunk_id"])
             )
         )
-        return ranked[:limit]
+        results = ranked[:limit]
+        _record_retrieval_stage(
+            trace, "bm25", started, results, k1=self.k1, b=self.b,
+        )
+        return results
