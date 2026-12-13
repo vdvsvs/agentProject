@@ -45,6 +45,31 @@ python eval_retrieval.py --search-mode hybrid --chunk-size 800 --chunk-overlap 8
 
 这 14 道题的问法为本轮新编，但语料来自项目已有的虚构评测资料，部分语料早已参与系统迭代。它适合验证实现和参数变化，不应被描述成独立外部语料上的泛化成绩。论文最终对照还应增加未参与调参的文档与查询，并在四种检索方法上使用完全相同的语料、分块、Top-K 和标注。
 
+## 独立合成检索基准 v1
+
+`independent_v1/` 是为独立评测流程新建的合成数据版本，与旧 `evaluation/docs/` 及 24 题回答回归语料分开。它包含 5 份合成 Markdown、54 道带原文区间或无答案标记的问题，划分为 28 道开发题和 26 道留出题；覆盖事实、同义改写、多片段、无答案和长文档尾部。所有 gold 均为 `path + inclusive Python character start/end + exact quote`，可跨分块参数复用。长文档超过默认 1000 字符切片长度。
+
+`manifest.json` 记录数据集版本、合成数据属性、题数、语料整体及逐文件 SHA-256、开发集和留出集 SHA-256。重建命令为：
+
+```powershell
+python evaluation/independent_v1/build_dataset.py
+```
+
+指定该数据集运行现有检索评测：
+
+```powershell
+python eval_retrieval.py --search-mode keyword --cases evaluation/independent_v1/cases_dev.json --docs-dir evaluation/independent_v1/docs --output output/evaluation/independent-v1-dev-keyword.json
+python eval_retrieval.py --search-mode keyword --cases evaluation/independent_v1/cases_test.json --docs-dir evaluation/independent_v1/docs --output output/evaluation/independent-v1-test-keyword.json
+```
+
+留出题用于冻结基线验证，不用于后续参数选择。四种检索模式已在相同数据、1000/0 分块及 Top-5 下完成开发/留出对照。评测报告还记录 P95 延迟、持久索引目录大小和运行环境；完整表格、失败案例、命令和限制见 [独立合成检索基线](independent_v1/BASELINE_20261206.md)。结果仅代表此小规模合成数据上的一次实现基线，不是个人真实资料泛化成绩。
+
+BM25 支持评测参数 `--bm25-k1`、`--bm25-b`、`--bm25-min-score` 和 `--bm25-no-synonyms`，默认仍为 `1.5`、`0.75`、`0`、启用同义扩展。2026-12-06 的开发集网格、扩展消融及冻结候选留出验证见 [BM25 校准记录](independent_v1/BM25_CALIBRATION_20261206.md)。候选阈值在合成留出集上显著降低无答案误检，同时明显降低召回，因此没有写入默认配置。
+
+## 分块参数专项实验
+
+通用 `independent_v1` 的长文档由空行拆成许多短段，四种目标长度生成相同 chunk 数，不能用于判断分块参数。本专项 `chunking_v1/` 因而另外使用一段超过所有测试配置的连续合成文本，包含 14 道固定问题，并为每个配置复用完全相同的原文 span gold。它仅用于分块实现对比，不是独立业务测试集。运行环境、SHA-256、四组 Hybrid 结果、重复覆盖分析和失败案例见 [分块参数结果](chunking_v1/RESULTS_20261206.md)。
+
 ## 自动检查与人工验收
 
 自动检查要求答案正文包含必要事实和预期片段引用，引用必须对应实际 `read`。它与回答出口共用正文提取规则，先移除“已读取来源”尾部，避免模型自写附录或应用来源列表代替正文引用；允许标准引用携带字符范围。有效引用旁夹带可识别错误格式时也拒绝通过。错金额、错片段、伪造引用、混合错误格式、仅列来源及无依据定量答案均有检查器回归测试。

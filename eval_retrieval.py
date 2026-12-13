@@ -3,16 +3,73 @@
 import argparse
 import hashlib
 import json
+import math
+import os
+import platform
 import sys
+from collections import Counter, defaultdict
 from datetime import datetime, timezone
 from pathlib import Path
 from time import perf_counter
 
-from vector_search import add_retrieval_arguments, load_tools
+from vector_search import (
+    MODEL_NAME,
+    MODEL_REVISION,
+    add_retrieval_arguments,
+    load_tools,
+)
 
 ROOT = Path(__file__).resolve().parent
 EVALUATION_DIR = ROOT / "evaluation"
 TOP_K = 5
+
+
+def percentile_nearest_rank(values, percentile=0.95):
+    """Return the nearest-rank percentile for a non-empty numeric sequence."""
+    if not values:
+        raise ValueError("values must not be empty")
+    ordered = sorted(values)
+    rank = max(1, math.ceil(percentile * len(ordered)))
+    return ordered[rank - 1]
+
+
+def directory_size_bytes(directory):
+    """Return the total size of files under a directory, or None if absent."""
+    if not directory.is_dir():
+        return None
+    return sum(path.stat().st_size for path in directory.rglob("*") if path.is_file())
+
+
+def chunk_statistics(chunks):
+    lengths = [len(str(chunk["content"])) for chunk in chunks]
+    intervals = defaultdict(list)
+    total_source_chars = 0
+    for chunk in chunks:
+        path = str(chunk.get("path", ""))
+        start, end = int(chunk["start"]), int(chunk["end"])
+        intervals[path].append((start, end))
+        total_source_chars += end - start + 1
+    unique_source_chars = 0
+    for spans in intervals.values():
+        ordered = sorted(spans)
+        current_start, current_end = ordered[0]
+        for start, end in ordered[1:]:
+            if start <= current_end + 1:
+                current_end = max(current_end, end)
+            else:
+                unique_source_chars += current_end - current_start + 1
+                current_start, current_end = start, end
+        unique_source_chars += current_end - current_start + 1
+    repeated_chars = total_source_chars - unique_source_chars
+    return {
+        "chunk_count": len(lengths),
+        "average_chunk_length_chars": round(
+            sum(lengths) / len(lengths), 3
+        ) if lengths else 0.0,
+        "overlap_redundancy_ratio": round(
+            repeated_chars / total_source_chars, 6
+        ) if total_source_chars else 0.0,
+    }
 
 
 def span_overlap_ratio(chunk, span):
@@ -34,6 +91,7 @@ def evaluate_case(case, results, chunks_by_id, top_k=TOP_K):
     covered = set()
     relevant_ranks = []
     ranked = []
+    matched_counts = Counter()
 
     for rank, result in enumerate(results[:top_k], start=1):
         chunk = chunks_by_id.get((str(result["path"]), int(result["chunk_id"])))
@@ -46,6 +104,7 @@ def evaluate_case(case, results, chunks_by_id, top_k=TOP_K):
         if matched:
             relevant_ranks.append(rank)
             covered.update(matched)
+            matched_counts.update(matched)
         ranked.append({
             "path": result["path"],
             "chunk_id": result["chunk_id"],
@@ -67,6 +126,9 @@ def evaluate_case(case, results, chunks_by_id, top_k=TOP_K):
         f"recall_at_{top_k}": round(recall, 6) if recall is not None else None,
         "mrr": round(reciprocal_rank, 6) if reciprocal_rank is not None else None,
         "no_answer_false_positive": no_answer_false_positive,
+        f"duplicate_relevant_candidates_at_{top_k}": sum(
+            count - 1 for count in matched_counts.values() if count > 1
+        ),
     }
 
 
@@ -103,15 +165,17 @@ def main():
         "--output", type=Path,
         default=Path("output/evaluation/retrieval-benchmark.json"),
     )
+    parser.add_argument("--cases", type=Path, default=EVALUATION_DIR / "retrieval_cases.json")
+    parser.add_argument("--docs-dir", type=Path, default=EVALUATION_DIR / "docs")
     parser.add_argument("--top-k", type=int, default=TOP_K)
     add_retrieval_arguments(parser)
     args = parser.parse_args()
     if args.top_k <= 0:
         parser.error("--top-k must be a positive integer")
 
-    cases_path = EVALUATION_DIR / "retrieval_cases.json"
+    cases_path = args.cases.resolve()
     cases = json.loads(cases_path.read_text(encoding="utf-8"))
-    docs_dir = EVALUATION_DIR / "docs"
+    docs_dir = args.docs_dir.resolve()
     validate_cases(cases, docs_dir)
 
     args.docs = docs_dir
@@ -152,19 +216,70 @@ def main():
         "mrr": round(
             sum(row["mrr"] for row in answerable) / len(answerable), 6
         ) if answerable else None,
+        "mean_duplicate_relevant_candidates_at_top_k": round(
+            sum(
+                row[f"duplicate_relevant_candidates_at_{args.top_k}"]
+                for row in answerable
+            ) / len(answerable), 6
+        ) if answerable else None,
         "no_answer_false_positive_rate": round(
             sum(row["no_answer_false_positive"] for row in no_answer) / len(no_answer), 6
         ) if no_answer else None,
         "mean_query_latency_ms": round(
             sum(row["query_latency_ms"] for row in rows) / len(rows), 3
         ),
+        "p95_query_latency_ms": round(
+            percentile_nearest_rank([row["query_latency_ms"] for row in rows]), 3
+        ),
         "index_build_seconds": round(index_build_seconds, 3),
+        "persistent_index_size_bytes": (
+            directory_size_bytes(args.index_dir)
+            if args.search_mode in ("vector", "hybrid") else None
+        ),
     }
+    metrics.update(chunk_statistics(tools.chunks))
     report = {
         "created_at": datetime.now(timezone.utc).isoformat(),
         "corpus_sha256": sha256_corpus(docs_dir),
         "cases_sha256": hashlib.sha256(cases_path.read_bytes()).hexdigest(),
         "search_mode": args.search_mode,
+        "bm25_parameters": {
+            "k1": args.bm25_k1,
+            "b": args.bm25_b,
+            "min_score": args.bm25_min_score,
+            "expand_synonyms": args.bm25_expand_synonyms,
+        } if args.search_mode == "bm25" else None,
+        "runtime_environment": {
+            "python_version": platform.python_version(),
+            "platform": platform.platform(),
+            "machine": platform.machine(),
+            "processor": platform.processor(),
+            "logical_cpu_count": os.cpu_count(),
+            "virtual_environment": sys.prefix != sys.base_prefix,
+            "embedding_model": (
+                MODEL_NAME
+                if args.search_mode in ("vector", "hybrid") else None
+            ),
+            "embedding_model_revision": (
+                MODEL_REVISION
+                if args.search_mode in ("vector", "hybrid") else None
+            ),
+            "embedding_runtime": (
+                "FastEmbed/ONNX CPU"
+                if args.search_mode in ("vector", "hybrid") else None
+            ),
+            "fastembed_version": getattr(
+                sys.modules.get("fastembed"), "__version__", None
+            ),
+            "onnxruntime_version": getattr(
+                sys.modules.get("onnxruntime"), "__version__", None
+            ),
+            "persistent_index_size_scope": (
+                "total bytes under --index-dir"
+                if args.search_mode in ("vector", "hybrid")
+                else "not applicable: keyword and BM25 keep indexes in memory"
+            ),
+        },
         "chunk_size": args.chunk_size,
         "chunk_overlap": args.chunk_overlap,
         "top_k": args.top_k,

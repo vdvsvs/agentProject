@@ -1,0 +1,182 @@
+[
+  {
+    "id": "fact_01_direct",
+    "category": "fact",
+    "question": "饮水设备的滤芯多久更换？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 1155,
+        "end": 1173,
+        "quote": "饮水设备滤芯每运行六个月安排一次更换。"
+      }
+    ]
+  },
+  {
+    "id": "fact_01_paraphrase",
+    "category": "paraphrase",
+    "question": "滤芯运行多长时间后需要替换？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 1155,
+        "end": 1173,
+        "quote": "饮水设备滤芯每运行六个月安排一次更换。"
+      }
+    ]
+  },
+  {
+    "id": "fact_02_direct",
+    "category": "fact",
+    "question": "公共照明坏了，报修时要给出什么信息？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2309,
+        "end": 2329,
+        "quote": "报告公共区域照明故障时应提供楼栋和房间号。"
+      }
+    ]
+  },
+  {
+    "id": "fact_02_paraphrase",
+    "category": "paraphrase",
+    "question": "报告楼道灯故障应说明哪些位置？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2309,
+        "end": 2329,
+        "quote": "报告公共区域照明故障时应提供楼栋和房间号。"
+      }
+    ]
+  },
+  {
+    "id": "fact_03_direct",
+    "category": "fact",
+    "question": "失物招领物品最长保留几天？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 3465,
+        "end": 3479,
+        "quote": "失物招领物品最多保管四十五天。"
+      }
+    ]
+  },
+  {
+    "id": "fact_03_paraphrase",
+    "category": "paraphrase",
+    "question": "捡到的东西在招领处会存放多久？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 3465,
+        "end": 3479,
+        "quote": "失物招领物品最多保管四十五天。"
+      }
+    ]
+  },
+  {
+    "id": "fact_04_direct",
+    "category": "fact",
+    "question": "设施维修工单的编号格式是什么？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 4615,
+        "end": 4634,
+        "quote": "维修工单编号格式为 FAC 加六位数字。"
+      }
+    ]
+  },
+  {
+    "id": "fact_04_paraphrase",
+    "category": "paraphrase",
+    "question": "怎样识别维修工单编号？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 4615,
+        "end": 4634,
+        "quote": "维修工单编号格式为 FAC 加六位数字。"
+      }
+    ]
+  },
+  {
+    "id": "fact_05_direct",
+    "category": "fact",
+    "question": "发电机每月何时做空载检查？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 5770,
+        "end": 5789,
+        "quote": "应急发电机每月第一个星期三进行空载检查。"
+      }
+    ]
+  },
+  {
+    "id": "fact_05_paraphrase",
+    "category": "paraphrase",
+    "question": "应急电源多久检查一次，安排在什么时候？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 5770,
+        "end": 5789,
+        "quote": "应急发电机每月第一个星期三进行空载检查。"
+      }
+    ]
+  },
+  {
+    "id": "multi_01",
+    "category": "multi_span",
+    "question": "滤芯更换周期和发电机空载检查时间分别是什么？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 1155,
+        "end": 1173,
+        "quote": "饮水设备滤芯每运行六个月安排一次更换。"
+      },
+      {
+        "path": "facilities_manual.md",
+        "start": 5770,
+        "end": 5789,
+        "quote": "应急发电机每月第一个星期三进行空载检查。"
+      }
+    ]
+  },
+  {
+    "id": "multi_02",
+    "category": "multi_span",
+    "question": "照明故障报修要提供什么，工单编号是什么格式？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2309,
+        "end": 2329,
+        "quote": "报告公共区域照明故障时应提供楼栋和房间号。"
+      },
+      {
+        "path": "facilities_manual.md",
+        "start": 4615,
+        "end": 4634,
+        "quote": "维修工单编号格式为 FAC 加六位数字。"
+      }
+    ]
+  },
+  {
+    "id": "no_answer_01",
+    "category": "no_answer",
+    "question": "电梯应急电话是多少？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_02",
+    "category": "no_answer",
+    "question": "地下蓄水池的设计容量是多少立方米？",
+    "relevant_spans": []
+  }
+]

@@ -1,0 +1,13 @@
+{
+  "dataset_id": "synthetic_chunking_v1",
+  "version": "1.0.0",
+  "data_kind": "synthetic",
+  "purpose": "chunk-size and overlap implementation experiment only",
+  "document_count": 1,
+  "case_count": 14,
+  "chunking_note": "One long paragraph intentionally exceeds every tested chunk size.",
+  "sha256": {
+    "corpus": "2cf3103250e4d5c8a050b5431ac8311e97d024540ea9cc9e16702dcb6320761e",
+    "cases": "8f7334b57caa15a793a12d5e707e65c43cdbea7016b84a2cff648ee59682c2d1"
+  }
+}

@@ -20,7 +20,7 @@
 | 文档处理与模型能力 | `knowledge_agent.py` | UTF-8 读取、证据构造、手机号/证件/邮箱/常见凭据格式遮盖和私钥阻断；统一环境变量、外部文件和 Windows Credential Manager 凭据读取；保留早期 Vault 练习入口。 |
 | 模型凭据配置 | `configure_credential.py`、`model_config.json` | 将 API Key 写入 Windows Credential Manager；JSON 仅保存模型地址、名称及凭据名称。 |
 | 虚构演示数据 | `sample_docs/*.md` | 账号、请假、报销、支持四类示例制度；默认演示仅读取这个目录。 |
-| 可复现评测 | `eval_demo.py`、`eval_retrieval.py`、`evaluation/retrieval_cases.json` | 比较关键词、BM25、向量和混合检索；另以 path + 原文字符区间标注 14 道查询，计算 P@5、Recall@5、MRR、无答案误检率和耗时；原题及无答案用例是所有模式的失败门槛，同义问法用于验证语义检索收益；不评测模型回答质量。 |
+| 可复现评测 | `eval_demo.py`、`eval_retrieval.py`、`evaluation/retrieval_cases.json`、`evaluation/independent_v1/`、`evaluation/chunking_v1/` | 比较关键词、BM25、向量和混合检索；旧基准以 path + 原文字符区间标注 14 道查询，v1 为 5 份合成语料及 54 道开发/留出查询；另有连续长段落专用切片实验集。数据记录 SHA-256，评测器支持自定义题集/文档目录；报告 P@5、Recall@5、MRR、无答案误检率、均值/P95 耗时、索引构建时间、持久索引大小、Chunk 数/平均长度/重复覆盖率；BM25 参数通过 CLI 传入。全部合成集均不代表真实个人资料泛化；不评测模型回答质量。 |
 | 独立资料与回答验收 | `evaluation/docs/`、`evaluation/cases.json`、`evaluation/README.md`、`eval_answers.py` | 六份虚构资料、24 题 Top-5 精确片段及可选真实回答检查；支持按题筛选，保留实际读取、事实、拒答和来源指纹；自动通过不代表语义正确。 |
 | 回答复核材料 | `evaluation/prepare_review.py`、`evaluation/ASSISTANT_REVIEW_20261018.md`、`evaluation/ASSISTANT_REVIEW_DELIVERY_20261018.md` | 从已保存真实报告生成不覆盖旧材料的逐题签字表；记录各轮助手复核结论、报告 SHA-256、历史失败和人工待验收边界。 |
 | 模型边界与验收器检查 | `test_model_boundary.py`、`test_answer_sources.py`、`test_eval_answers.py` | 验证问题/片段脱敏、敏感文件名阻断、MCP 原文保留、缺失和未读取引用拦截；检查错误事实、错误片段、混合错误格式及模型自写来源附录不能通过验收。 |

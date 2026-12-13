@@ -2,24 +2,25 @@
 
 import re
 from collections import Counter
-from math import log
+from math import isfinite, log
 from pathlib import Path
 
 from demo_agent import KnowledgeTools
 from knowledge_agent import CHUNK_OVERLAP, CHUNK_SIZE
 
 
-def tokenize(text):
+def tokenize(text, *, expand_synonyms=True):
     """Tokenize Chinese with overlapping bigrams and preserve term frequency."""
-    for variants, canonical in (
-        (("旅馆", "宾馆"), "酒店 住宿"),
-        (("外地办公",), "出差"),
-        (("能报多少钱", "能报多少", "报多少钱"), "报销"),
-        (("口令",), "密码"),
-        (("想不起来",), "忘记 重置"),
-    ):
-        if any(term in text for term in variants):
-            text += " " + canonical
+    if expand_synonyms:
+        for variants, canonical in (
+            (("旅馆", "宾馆"), "酒店 住宿"),
+            (("外地办公",), "出差"),
+            (("能报多少钱", "能报多少", "报多少钱"), "报销"),
+            (("口令",), "密码"),
+            (("想不起来",), "忘记 重置"),
+        ):
+            if any(term in text for term in variants):
+                text += " " + canonical
     tokens = []
     for token in re.findall(r"[A-Za-z0-9]+|[\u4e00-\u9fff]+", text.lower()):
         if re.fullmatch(r"[\u4e00-\u9fff]+", token):
@@ -41,18 +42,26 @@ class BM25KnowledgeTools(KnowledgeTools):
         chunk_overlap: int = CHUNK_OVERLAP,
         k1: float = 1.5,
         b: float = 0.75,
+        min_score: float = 0.0,
+        expand_synonyms: bool = True,
     ):
-        if k1 <= 0:
+        if not isfinite(k1) or k1 <= 0:
             raise ValueError("k1 must be positive")
-        if not 0 <= b <= 1:
+        if not isfinite(b) or not 0 <= b <= 1:
             raise ValueError("b must be between 0 and 1")
+        if not isfinite(min_score) or min_score < 0:
+            raise ValueError("min_score must be non-negative")
         super().__init__(root, chunk_size=chunk_size, chunk_overlap=chunk_overlap)
         self.k1 = float(k1)
         self.b = float(b)
+        self.min_score = float(min_score)
+        self.expand_synonyms = expand_synonyms
         self.term_frequencies = []
         self.document_frequencies = Counter()
         for chunk in self.chunks:
-            frequencies = Counter(tokenize(str(chunk["content"])))
+            frequencies = Counter(tokenize(
+                str(chunk["content"]), expand_synonyms=self.expand_synonyms
+            ))
             self.term_frequencies.append(frequencies)
             self.document_frequencies.update(frequencies.keys())
         self.document_count = len(self.chunks)
@@ -72,7 +81,9 @@ class BM25KnowledgeTools(KnowledgeTools):
     def search(self, query: str, limit: int = 5) -> list[dict]:
         if not query.strip() or limit <= 0 or not self.chunks:
             return []
-        query_terms = set(tokenize(query))
+        query_terms = set(tokenize(
+            query, expand_synonyms=self.expand_synonyms
+        ))
         if not query_terms:
             return []
 
@@ -93,7 +104,7 @@ class BM25KnowledgeTools(KnowledgeTools):
                     inverse * term_frequency * (self.k1 + 1)
                     / (term_frequency + normalization)
                 )
-            if score <= 0:
+            if score <= 0 or score < self.min_score:
                 continue
             chunk = self.chunks[index]
             ranked.append({

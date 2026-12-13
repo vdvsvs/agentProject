@@ -1,0 +1,366 @@
+[
+  {
+    "id": "fact_01_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "自助借阅机每天几点开放到几点？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 19,
+        "end": 45,
+        "quote": "自助借阅机每日开放时间为 08:00 至 21:00。"
+      }
+    ]
+  },
+  {
+    "id": "fact_01_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "晚上九点以后还能使用自助借阅机吗？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 19,
+        "end": 45,
+        "quote": "自助借阅机每日开放时间为 08:00 至 21:00。"
+      }
+    ]
+  },
+  {
+    "id": "fact_02_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "读者证丢失后多久内要申请挂失？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 48,
+        "end": 68,
+        "quote": "读者证遗失后应在两个工作日内提交挂失申请。"
+      }
+    ]
+  },
+  {
+    "id": "fact_02_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "校园卡遗失的挂失时限是多少个工作日？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 48,
+        "end": 68,
+        "quote": "读者证遗失后应在两个工作日内提交挂失申请。"
+      }
+    ]
+  },
+  {
+    "id": "fact_03_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "离开座位多久会被释放？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 71,
+        "end": 94,
+        "quote": "阅览室座位连续离开超过三十分钟将释放给其他读者。"
+      }
+    ]
+  },
+  {
+    "id": "fact_03_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "阅览室座位空置多长时间后会让别人使用？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 71,
+        "end": 94,
+        "quote": "阅览室座位连续离开超过三十分钟将释放给其他读者。"
+      }
+    ]
+  },
+  {
+    "id": "fact_04_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "馆际互借的书默认能借多少天？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 97,
+        "end": 115,
+        "quote": "馆际互借图书的默认借阅期限为二十一天。"
+      }
+    ]
+  },
+  {
+    "id": "fact_04_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "从其他馆借来的书一般什么时候到期？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 97,
+        "end": 115,
+        "quote": "馆际互借图书的默认借阅期限为二十一天。"
+      }
+    ]
+  },
+  {
+    "id": "fact_05_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "预约普通实验台至少提前多久？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 19,
+        "end": 36,
+        "quote": "普通实验台应至少提前一个工作日预约。"
+      }
+    ]
+  },
+  {
+    "id": "fact_05_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "今天想用普通实验台，最早何时申请？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 19,
+        "end": 36,
+        "quote": "普通实验台应至少提前一个工作日预约。"
+      }
+    ]
+  },
+  {
+    "id": "fact_06_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "谁可以操作激光加工设备？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 39,
+        "end": 58,
+        "quote": "激光加工设备须由完成安全培训的人员操作。"
+      }
+    ]
+  },
+  {
+    "id": "fact_06_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "使用激光设备需要满足什么资格？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 39,
+        "end": 58,
+        "quote": "激光加工设备须由完成安全培训的人员操作。"
+      }
+    ]
+  },
+  {
+    "id": "fact_07_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "实验预约最迟何时取消？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 61,
+        "end": 77,
+        "quote": "预约取消应在开始时间前四小时完成。"
+      }
+    ]
+  },
+  {
+    "id": "fact_07_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "距离预约开始还有多久时就不能取消了？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 61,
+        "end": 77,
+        "quote": "预约取消应在开始时间前四小时完成。"
+      }
+    ]
+  },
+  {
+    "id": "fact_08_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "工作日实验室门禁几点关闭？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 80,
+        "end": 109,
+        "quote": "实验室普通门禁开放时间为工作日 07:30 至 22:00。"
+      }
+    ]
+  },
+  {
+    "id": "fact_08_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "周三晚上十点半还能刷普通门禁进入实验室吗？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 80,
+        "end": 109,
+        "quote": "实验室普通门禁开放时间为工作日 07:30 至 22:00。"
+      }
+    ]
+  },
+  {
+    "id": "fact_09_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "工作日接驳车多久一班？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 19,
+        "end": 36,
+        "quote": "校内接驳车工作日每十五分钟发车一班。"
+      }
+    ]
+  },
+  {
+    "id": "fact_09_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "上课日两班校车之间间隔多长？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 19,
+        "end": 36,
+        "quote": "校内接驳车工作日每十五分钟发车一班。"
+      }
+    ]
+  },
+  {
+    "id": "fact_10_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "自行车应该停在哪里？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 39,
+        "end": 56,
+        "quote": "自行车停放点位于北门外侧的蓝色棚区。"
+      }
+    ]
+  },
+  {
+    "id": "fact_10_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "北门附近哪里可以停自行车？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 39,
+        "end": 56,
+        "quote": "自行车停放点位于北门外侧的蓝色棚区。"
+      }
+    ]
+  },
+  {
+    "id": "fact_11_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "访客开车来学校要提前多久登记？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 59,
+        "end": 77,
+        "quote": "访客车辆须在到校前一天通过接待人登记。"
+      }
+    ]
+  },
+  {
+    "id": "fact_11_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "接待人最晚何时需要登记访客车辆？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 59,
+        "end": 77,
+        "quote": "访客车辆须在到校前一天通过接待人登记。"
+      }
+    ]
+  },
+  {
+    "id": "fact_12_direct",
+    "split": "dev",
+    "category": "fact",
+    "question": "夜间停车许可什么时候失效？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 80,
+        "end": 102,
+        "quote": "夜间临时停车许可在次日 07:00 自动失效。"
+      }
+    ]
+  },
+  {
+    "id": "fact_12_paraphrase",
+    "split": "dev",
+    "category": "paraphrase",
+    "question": "临时停车证第二天几点不能再用？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 80,
+        "end": 102,
+        "quote": "夜间临时停车许可在次日 07:00 自动失效。"
+      }
+    ]
+  },
+  {
+    "id": "no_answer_01",
+    "split": "dev",
+    "category": "no_answer",
+    "question": "图书馆周末是否全天开放？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_02",
+    "split": "dev",
+    "category": "no_answer",
+    "question": "读者证挂失需要缴纳多少费用？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_03",
+    "split": "dev",
+    "category": "no_answer",
+    "question": "实验室可以借用的护目镜型号是什么？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_04",
+    "split": "dev",
+    "category": "no_answer",
+    "question": "激光设备的最大加工功率是多少？",
+    "relevant_spans": []
+  }
+]

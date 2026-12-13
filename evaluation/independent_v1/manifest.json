@@ -1,0 +1,33 @@
+{
+  "dataset_id": "synthetic_personal_kb_retrieval_v1",
+  "version": "1.0.0",
+  "data_kind": "synthetic",
+  "created_date": "2026-12-06",
+  "purpose": "retrieval pipeline validation; not real-world generalization evidence",
+  "annotation_unit": "path + inclusive original Python character offsets + exact quote",
+  "counts": {
+    "documents": 5,
+    "cases_total": 54,
+    "cases_dev": 28,
+    "cases_test": 26,
+    "answerable_total": 44,
+    "no_answer_total": 10
+  },
+  "sha256": {
+    "corpus": "837b131f34957a6e16071b4143d771c7bf7b8bfa434b7c0abaa3e5cff51ead5a",
+    "documents": {
+      "facilities_manual.md": "607724abf6e112683960a3faa79d29430979a47cac51b429021288f27b8fd551",
+      "laboratory.md": "c30f72ae866e566bf6b952b7e800b10084d6b8be7e0ba17793e9f1c174338497",
+      "library.md": "f88291b48bc64298c2ff899fef78d1b102b747789d5016753b62d2a7815dff6a",
+      "media_center.md": "97fb33c024ba962b83a5315cb64ccb579c6ac3551459c5fb8869e3dad7c9e64e",
+      "mobility.md": "7c60e67c800d0b8ba888ab21a316a780adf3a163dcb3ab6066011cfdfee0ef67"
+    },
+    "cases_dev.json": "37fc78a013a77d17a6a7f1b5ee69dad9781a4e62fe41e0b6e9266bf519be7f28",
+    "cases_test.json": "e1da81eafce1ee45262a5b6765e39ad8700a7e0d73a2ad3392f45bd92d8573d6"
+  },
+  "limitations": [
+    "All documents and questions are synthetic and authored for this project.",
+    "The held-out split is a query holdout on this fixed synthetic corpus, not evidence of real-personal-document generalization.",
+    "Do not use test split results to select parameters; any tuning after inspecting test results must be disclosed."
+  ]
+}

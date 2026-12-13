@@ -44,6 +44,53 @@ def test_bm25_validates_parameters(tmp_path: Path):
         assert "k1" in str(error)
     else:
         raise AssertionError("BM25 must reject non-positive k1")
+    for parameters, expected in (
+        ({"k1": float("nan")}, "k1"),
+        ({"b": float("inf")}, "b"),
+        ({"min_score": float("nan")}, "min_score"),
+    ):
+        try:
+            BM25KnowledgeTools(tmp_path, **parameters)
+        except ValueError as error:
+            assert expected in str(error)
+        else:
+            raise AssertionError(f"BM25 must reject non-finite {expected}")
+
+
+def test_bm25_score_threshold_can_abstain_without_changing_default(tmp_path: Path):
+    (tmp_path / "rules.md").write_text("访客车辆须提前一天登记。", encoding="utf-8")
+
+    default_tools = BM25KnowledgeTools(tmp_path)
+    assert default_tools.search("访客车辆登记")
+
+    strict_tools = BM25KnowledgeTools(tmp_path, min_score=100)
+    assert strict_tools.search("访客车辆登记") == []
+
+
+def test_bm25_synonym_expansion_is_configurable_for_ablation(tmp_path: Path):
+    (tmp_path / "rules.md").write_text("酒店住宿报销标准为480元。", encoding="utf-8")
+
+    expanded = BM25KnowledgeTools(tmp_path, expand_synonyms=True)
+    disabled = BM25KnowledgeTools(tmp_path, expand_synonyms=False)
+    assert expanded.search("旅馆上限")
+    assert disabled.search("旅馆上限") == []
+
+
+def test_bm25_parameters_are_exposed_through_evaluation_loader(tmp_path: Path):
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--docs", type=Path, default=tmp_path)
+    add_retrieval_arguments(parser)
+    args = parser.parse_args([
+        "--search-mode", "bm25", "--bm25-k1", "1.2",
+        "--bm25-b", "0.5", "--bm25-min-score", "0.25",
+        "--bm25-no-synonyms",
+    ])
+    tools = load_tools(args)
+    assert isinstance(tools, BM25KnowledgeTools)
+    assert tools.k1 == 1.2
+    assert tools.b == 0.5
+    assert tools.min_score == 0.25
+    assert tools.expand_synonyms is False
 
 
 

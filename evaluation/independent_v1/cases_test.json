@@ -1,0 +1,348 @@
+[
+  {
+    "id": "fact_13_direct",
+    "split": "test",
+    "category": "fact",
+    "question": "录音间一次最多能约多久？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 19,
+        "end": 32,
+        "quote": "录音间每次最多预约九十分钟。"
+      }
+    ]
+  },
+  {
+    "id": "fact_13_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "连续使用录音间的时长上限是多少？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 19,
+        "end": 32,
+        "quote": "录音间每次最多预约九十分钟。"
+      }
+    ]
+  },
+  {
+    "id": "fact_14_direct",
+    "split": "test",
+    "category": "fact",
+    "question": "借摄像机要办理哪些手续？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 35,
+        "end": 56,
+        "quote": "借用摄像机须在服务台出示校园卡并填写设备单。"
+      }
+    ]
+  },
+  {
+    "id": "fact_14_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "去哪里借相机，需要带什么并填写什么？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 35,
+        "end": 56,
+        "quote": "借用摄像机须在服务台出示校园卡并填写设备单。"
+      }
+    ]
+  },
+  {
+    "id": "fact_15_direct",
+    "split": "test",
+    "category": "fact",
+    "question": "剪辑工程文件每天几点删除？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 59,
+        "end": 82,
+        "quote": "剪辑工作站的工程文件每日 23:00 自动清理。"
+      }
+    ]
+  },
+  {
+    "id": "fact_15_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "工作站上的项目文件会保留到什么时候？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 59,
+        "end": 82,
+        "quote": "剪辑工作站的工程文件每日 23:00 自动清理。"
+      }
+    ]
+  },
+  {
+    "id": "fact_16_direct",
+    "split": "test",
+    "category": "fact",
+    "question": "多媒体中心联系邮箱是什么？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 85,
+        "end": 122,
+        "quote": "多媒体中心咨询邮箱为 media-help@example.invalid。"
+      }
+    ]
+  },
+  {
+    "id": "fact_16_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "咨询录音室问题应该发邮件到哪个地址？",
+    "relevant_spans": [
+      {
+        "path": "media_center.md",
+        "start": 85,
+        "end": 122,
+        "quote": "多媒体中心咨询邮箱为 media-help@example.invalid。"
+      }
+    ]
+  },
+  {
+    "id": "fact_17_direct",
+    "split": "test",
+    "category": "long_document_tail",
+    "question": "饮水机滤芯多久更换一次？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2360,
+        "end": 2378,
+        "quote": "饮水设备滤芯每运行六个月安排一次更换。"
+      }
+    ]
+  },
+  {
+    "id": "fact_17_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "滤芯使用多长时间后会安排更换？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2360,
+        "end": 2378,
+        "quote": "饮水设备滤芯每运行六个月安排一次更换。"
+      }
+    ]
+  },
+  {
+    "id": "fact_18_direct",
+    "split": "test",
+    "category": "long_document_tail",
+    "question": "报修公共区域灯具要提供什么位置资料？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2381,
+        "end": 2401,
+        "quote": "报告公共区域照明故障时应提供楼栋和房间号。"
+      }
+    ]
+  },
+  {
+    "id": "fact_18_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "提交照明故障时需要说明哪些地点信息？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2381,
+        "end": 2401,
+        "quote": "报告公共区域照明故障时应提供楼栋和房间号。"
+      }
+    ]
+  },
+  {
+    "id": "fact_19_direct",
+    "split": "test",
+    "category": "long_document_tail",
+    "question": "捡到的物品最多保管几天？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2404,
+        "end": 2418,
+        "quote": "失物招领物品最多保管四十五天。"
+      }
+    ]
+  },
+  {
+    "id": "fact_19_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "失物招领处会把东西留多久？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2404,
+        "end": 2418,
+        "quote": "失物招领物品最多保管四十五天。"
+      }
+    ]
+  },
+  {
+    "id": "fact_20_direct",
+    "split": "test",
+    "category": "long_document_tail",
+    "question": "维修单编号长什么样？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2421,
+        "end": 2440,
+        "quote": "维修工单编号格式为 FAC 加六位数字。"
+      }
+    ]
+  },
+  {
+    "id": "fact_20_paraphrase",
+    "split": "test",
+    "category": "paraphrase",
+    "question": "如何识别设施维修工单编号？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2421,
+        "end": 2440,
+        "quote": "维修工单编号格式为 FAC 加六位数字。"
+      }
+    ]
+  },
+  {
+    "id": "multi_01",
+    "split": "test",
+    "category": "multi_span",
+    "question": "借书证遗失和阅览室座位暂时离开分别有什么时限？",
+    "relevant_spans": [
+      {
+        "path": "library.md",
+        "start": 19,
+        "end": 45,
+        "quote": "自助借阅机每日开放时间为 08:00 至 21:00。"
+      },
+      {
+        "path": "library.md",
+        "start": 48,
+        "end": 68,
+        "quote": "读者证遗失后应在两个工作日内提交挂失申请。"
+      }
+    ]
+  },
+  {
+    "id": "multi_02",
+    "split": "test",
+    "category": "multi_span",
+    "question": "实验预约提前多久，取消最迟提前多久？",
+    "relevant_spans": [
+      {
+        "path": "laboratory.md",
+        "start": 19,
+        "end": 36,
+        "quote": "普通实验台应至少提前一个工作日预约。"
+      },
+      {
+        "path": "laboratory.md",
+        "start": 61,
+        "end": 77,
+        "quote": "预约取消应在开始时间前四小时完成。"
+      }
+    ]
+  },
+  {
+    "id": "multi_03",
+    "split": "test",
+    "category": "multi_span",
+    "question": "接驳车间隔多久，夜间停车证何时失效？",
+    "relevant_spans": [
+      {
+        "path": "mobility.md",
+        "start": 19,
+        "end": 36,
+        "quote": "校内接驳车工作日每十五分钟发车一班。"
+      },
+      {
+        "path": "mobility.md",
+        "start": 80,
+        "end": 102,
+        "quote": "夜间临时停车许可在次日 07:00 自动失效。"
+      }
+    ]
+  },
+  {
+    "id": "multi_04",
+    "split": "test",
+    "category": "multi_span",
+    "question": "滤芯多久换一次，失物最多保管多少天？",
+    "relevant_spans": [
+      {
+        "path": "facilities_manual.md",
+        "start": 2360,
+        "end": 2378,
+        "quote": "饮水设备滤芯每运行六个月安排一次更换。"
+      },
+      {
+        "path": "facilities_manual.md",
+        "start": 2404,
+        "end": 2418,
+        "quote": "失物招领物品最多保管四十五天。"
+      }
+    ]
+  },
+  {
+    "id": "no_answer_05",
+    "split": "test",
+    "category": "no_answer",
+    "question": "接驳车周末是否运行？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_06",
+    "split": "test",
+    "category": "no_answer",
+    "question": "访客停车每天收费多少？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_07",
+    "split": "test",
+    "category": "no_answer",
+    "question": "摄像机电池可以续借几次？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_08",
+    "split": "test",
+    "category": "no_answer",
+    "question": "录音间支持哪些音频格式？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_09",
+    "split": "test",
+    "category": "no_answer",
+    "question": "饮水设备的品牌和型号是什么？",
+    "relevant_spans": []
+  },
+  {
+    "id": "no_answer_10",
+    "split": "test",
+    "category": "no_answer",
+    "question": "维修工单的处理时限是多少小时？",
+    "relevant_spans": []
+  }
+]

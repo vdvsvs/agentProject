@@ -185,6 +185,15 @@ def add_retrieval_arguments(parser):
     parser.add_argument("--index-dir", type=Path, default=CACHE_DIR / "index")
     parser.add_argument("--embedding-cache", type=Path, default=CACHE_DIR / "models")
     parser.add_argument("--min-similarity", type=float, default=0.48)
+    parser.add_argument("--bm25-k1", type=float, default=1.5)
+    parser.add_argument("--bm25-b", type=float, default=0.75)
+    parser.add_argument("--bm25-min-score", type=float, default=0.0)
+    parser.add_argument(
+        "--bm25-no-synonyms",
+        action="store_false",
+        dest="bm25_expand_synonyms",
+        default=True,
+    )
     parser.add_argument("--chunk-size", type=int, default=CHUNK_SIZE)
     parser.add_argument("--chunk-overlap", type=int, default=CHUNK_OVERLAP)
 
@@ -197,7 +206,14 @@ def load_tools(args):
     if args.search_mode == "keyword":
         return KnowledgeTools(args.docs, **chunk_options)
     if args.search_mode == "bm25":
-        return BM25KnowledgeTools(args.docs, **chunk_options)
+        return BM25KnowledgeTools(
+            args.docs,
+            k1=args.bm25_k1,
+            b=args.bm25_b,
+            min_score=args.bm25_min_score,
+            expand_synonyms=args.bm25_expand_synonyms,
+            **chunk_options,
+        )
     return VectorKnowledgeTools(
         args.docs, args.index_dir, mode=args.search_mode,
         min_similarity=args.min_similarity, embedding_cache=args.embedding_cache,
