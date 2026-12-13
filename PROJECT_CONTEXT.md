@@ -23,7 +23,7 @@
 
 ### 2026-12-13 默认 Python 环境修复
 
-默认解释器原先显示 `onnxruntime==1.31.0`，但实际包目录只有 `quantization/` 和 `transformers/`，缺少 `__init__.py`、`capi` 与运行时二进制；Python 将它加载为 namespace package，导致 FastEmbed 初始化时 `onnxruntime.SessionOptions` 不存在。已在该默认解释器中以 `--no-deps` 强制重装同一版本 `onnxruntime==1.31.0`，保留 `fastembed==0.9.0`、`chromadb==1.5.9`、`numpy==2.4.6` 及其他依赖，健康兄弟环境 `E:\agentProject-thesis-ort-venv` 未触碰。修复后可从现有 `.knowledge_cache/models` 初始化 FastEmbed，并完成临时索引 Vector/Hybrid smoke；完整测试 77 项通过，指标与报告见 `CHANGELOG.md` 的 2026-12-13 记录。该环境仍有既有 `mammoth-1.13.0.dist-info` 元数据警告，但 `pip check` 无 broken requirements。
+默认解释器原先显示 `onnxruntime==1.31.0`，但实际包目录只有 `quantization/` 和 `transformers/`，缺少 `__init__.py`、`capi` 与运行时二进制；Python 将它加载为 namespace package，导致 FastEmbed 初始化时 `onnxruntime.SessionOptions` 不存在。已在该默认解释器中以 `--no-deps` 强制重装同一版本 `onnxruntime==1.31.0`，保留 `fastembed==0.9.0`、`chromadb==1.5.9`、`numpy==2.4.6` 及其他依赖，健康兄弟环境 `E:\agentProject-thesis-ort-venv` 未触碰。修复后可从现有 `.knowledge_cache/models` 初始化 FastEmbed，并完成临时索引 Vector/Hybrid smoke；完整测试 77 项通过，指标与报告见 `CHANGELOG.md` 的 2026-12-13 记录。随后发现默认环境中 `mammoth==1.13.0` 的 distribution 元数据损坏，已无依赖强制重装同一版本；当前 Mammoth 可导入、元数据可读，`pip check` 输出 `No broken requirements found.`。
 
 ## 验收边界与后续方向
 

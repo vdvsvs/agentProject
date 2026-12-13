@@ -6,6 +6,7 @@
 
 - 修复本机默认 `python` 环境的 ONNX Runtime 安装损坏：`onnxruntime==1.31.0` 的 dist-info 元数据仍存在，但包目录缺少 `__init__.py`、`capi` 和运行时二进制，Python 因而将其加载为不完整的 namespace package，FastEmbed 在读取 `ort.SessionOptions` 时失败。仅在默认解释器 `C:\Users\王荣添\AppData\Local\Programs\Python\Python311\python.exe` 执行 `python -m pip install --force-reinstall --no-deps --no-cache-dir onnxruntime==1.31.0`，未修改 `E:\agentProject-thesis-ort-venv` 或其他依赖；安装过程提示一个既有的 `mammoth-1.13.0.dist-info` 元数据警告，但 `pip check` 仍无 broken requirements。
 - 验证：默认环境的 `onnxruntime` 重新从 `__init__.py` 加载，版本 1.31.0，`SessionOptions` 和 CPU/Azure providers 可用；使用现有 `.knowledge_cache/models` 成功初始化 `fastembed.TextEmbedding`。以临时 Chroma 索引完成 sample_docs 的 Vector（88 chunks，3 个结果）和 Hybrid（88 chunks，3 个结果）真实检索 smoke；全量 `python -m pytest -q` 为 77 passed，Vector/Hybrid 回归报告分别为 `output/evaluation/ort-repair-vector-20261213.json` 与 `output/evaluation/ort-repair-hybrid-20261213.json`：24 题、Recall@5=1.0、完整证据率=1、无答案误命中率=0；Vector MRR@5=0.9、nDCG@5=0.926186、p50/p95=8.697/11.124 ms；Hybrid MRR@5=0.975、nDCG@5=0.981546、p50/p95=8.628/11.822 ms。指标来自已参与开发的虚构回归资料，不代表生产或外部泛化准确率；未调用远端模型、未提交/推送/部署。
+- 随后修复默认 Python 环境中 `mammoth==1.13.0` 的损坏 distribution metadata：基线 `mammoth-1.13.0.dist-info` 的 `name` 字段无效，pip 检查因此发出警告；对同一版本执行 `--no-deps` 强制重装后，Mammoth 可导入且 METADATA 中 `Name`/`Version` 正常。复验 `python -m pip check` 退出码为 0，输出 `No broken requirements found.`；未修改项目依赖、其他包或虚拟环境。
 
 ## 2026-12-06
 
